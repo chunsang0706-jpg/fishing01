@@ -17,4 +17,27 @@
     queue.push({ event: String(d.type || 'unknown'), data: d.data || {}, client_time: new Date().toISOString() });
     if (window.__mulbitFlushSoon) window.__mulbitFlushSoon();
   });
+
+  // 탭 기록: 누른 요소와 화면 좌표(CSS 픽셀), 화면 크기, 열려 있던 메뉴
+  function describe(t) {
+    var el = t && t.closest ? t.closest('[data-act],button,a,input,select,canvas,[id]') : null;
+    if (!el) return { el: t && t.tagName ? t.tagName.toLowerCase() : 'none', text: '' };
+    var name = el.dataset && el.dataset.act ? 'act:' + el.dataset.act + (el.dataset.val ? '=' + el.dataset.val : '')
+      : el.id ? '#' + el.id : el.tagName.toLowerCase();
+    var clickable = el.matches('[data-act],button,a,input,select');
+    var text = (el.getAttribute('aria-label') || (clickable ? el.textContent : '') || '').replace(/\s+/g, ' ').trim().slice(0, 30);
+    return { el: name.slice(0, 60), text: text };
+  }
+  document.addEventListener('pointerdown', function (e) {
+    var d = describe(e.target), veil = document.getElementById('veil'), title = document.getElementById('title');
+    var open = veil && !veil.hidden && title ? title.textContent : '';
+    var app = document.getElementById('app'), r = app ? app.getBoundingClientRect() : { left: 0, top: 0, width: innerWidth, height: innerHeight };
+    queue.push({ event: 'tap', client_time: new Date().toISOString(), data: {
+      x: Math.round(e.clientX), y: Math.round(e.clientY), w: innerWidth, h: innerHeight,
+      ax: Math.round(e.clientX - r.left), ay: Math.round(e.clientY - r.top), aw: Math.round(r.width), ah: Math.round(r.height),
+      el: d.el, text: d.text, menu: (open || '').slice(0, 20),
+      mode: app && app.classList.contains('manual') ? 'manual' : 'auto', input: e.pointerType || ''
+    } });
+    if (window.__mulbitFlushSoon) window.__mulbitFlushSoon();
+  }, { capture: true, passive: true });
 })();
