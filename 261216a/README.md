@@ -11,6 +11,7 @@
 | `js/playlog.js` | 게임 이벤트를 `public.play_logs` 테이블에 저장합니다. |
 | `js/auth.js`, `css/auth.css` | 로그인 페이지 동작과 스타일 |
 | `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
+| `admin.html`, `js/admin.js`, `css/admin.css` | 관리자 페이지 (플레이어 목록, 플레이 로그, 탭 위치 히트맵) |
 | `_headers` | Cloudflare Pages 보안/캐시 헤더 |
 
 ## Cloudflare 배포 (Workers Builds)
@@ -39,8 +40,17 @@ Cloudflare Worker `fishing01`이 이 저장소와 연결돼 있습니다. Build 
 | `catch` | 어종 번호·이름·등급, 길이(cm), 무게(kg), 가격, 포인트, 낚시법, 자동/수동, 첫 등록, 기록 경신, XP, 레벨, 골드 |
 | `miss` | 실패 이유(조기 챔질, 줄 끊김 등), 포인트, 낚시법 |
 | `session_pause` / `session_resume` / `session_end` | 플레이 시간(초) |
+| `tap` | 누른 요소(`act:shop`, `#field` 등)와 글자, 화면 좌표 x·y(CSS 픽셀), 화면 크기 w·h, 게임 영역 기준 좌표 ax·ay·aw·ah, 열린 메뉴, 자동/수동, 입력 종류 |
 
-각 사용자는 자기 로그만 쓰고 읽을 수 있습니다(RLS). 전체 통계는 Supabase SQL Editor에서 조회하세요.
+각 사용자는 자기 로그만 쓰고 읽을 수 있습니다(RLS).
+
+### 관리자 페이지 (`/admin.html`)
+
+- 아이디 `admin`은 Supabase 계정 `chunsang0706@naver.com`으로 로그인합니다. 비밀번호는 그 계정의 비밀번호이며 코드에 저장하지 않습니다.
+- 권한은 `public.admins` 테이블로 검사합니다. 관리자 함수(`admin_players`, `admin_logs`)는 관리자가 아니면 오류를 냅니다.
+- 관리자를 추가하려면 SQL Editor에서: `insert into public.admins (user_id) select id from auth.users where email = '추가할 메일';`
+
+전체 통계는 관리자 페이지나 Supabase SQL Editor에서 조회하세요.
 
 ```sql
 select event, count(*) from play_logs group by 1 order by 2 desc;

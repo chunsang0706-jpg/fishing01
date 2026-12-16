@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="robots" content="noindex,nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://athwcovrfgtaayygdmni.supabase.co; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<title>물빛 낚시 · 관리자</title>
+<link rel="stylesheet" href="css/admin.css">
+<script src="js/config.js"></script>
+<script src="vendor/supabase.js" defer></script>
+<script src="js/admin.js" defer></script>
+</head>
+<body>
+<section id="login" class="login" hidden>
+  <form id="loginForm" class="card" novalidate>
+    <h1>관리자</h1>
+    <label>아이디<input id="loginId" autocomplete="username" required value="admin"></label>
+    <label>비밀번호<input id="loginPw" type="password" autocomplete="current-password" required></label>
+    <button class="btn primary" id="loginBtn" type="submit">로그인</button>
+    <p id="loginMsg" class="msg" role="status"></p>
+  </form>
+</section>
+
+<section id="dash" hidden>
+  <header class="top">
+    <b>물빛 낚시 관리자</b>
+    <nav class="tabs" role="tablist">
+      <button type="button" data-tab="players" aria-selected="true">플레이어</button>
+      <button type="button" data-tab="logs" aria-selected="false">플레이 로그</button>
+      <button type="button" data-tab="taps" aria-selected="false">탭 위치</button>
+    </nav>
+    <span class="grow"></span>
+    <span id="who" class="mute"></span>
+    <button type="button" class="btn ghost small" id="logout">로그아웃</button>
+  </header>
+
+  <div class="filters">
+    <label>플레이어 <select id="fUser"><option value="">전체</option></select></label>
+    <label>기간 <select id="fSince">
+      <option value="1">오늘</option><option value="7" selected>최근 7일</option><option value="30">최근 30일</option><option value="">전체</option>
+    </select></label>
+    <label id="fEventWrap">이벤트 <select id="fEvent">
+      <option value="">전체</option><option value="tap">tap (탭)</option><option value="catch">catch (낚음)</option><option value="miss">miss (실패)</option>
+      <option value="session_start">session_start</option><option value="session_pause">session_pause</option><option value="session_resume">session_resume</option><option value="session_end">session_end</option>
+    </select></label>
+    <button type="button" class="btn small" id="reload">새로고침</button>
+    <span id="status" class="mute"></span>
+  </div>
+
+  <main>
+    <section id="tab-players">
+      <div class="stats" id="stats"></div>
+      <table class="grid"><thead><tr><th>이메일</th><th>가입</th><th>마지막 플레이</th><th class="n">세션</th><th class="n">낚은 수</th><th class="n">탭</th><th class="n">플레이 시간</th></tr></thead><tbody id="players"></tbody></table>
+      <p class="mute">행을 누르면 그 플레이어의 로그와 탭 위치를 봅니다.</p>
+    </section>
+
+    <section id="tab-logs" hidden>
+      <table class="grid"><thead><tr><th>시간 (한국)</th><th>플레이어</th><th>이벤트</th><th>내용</th></tr></thead><tbody id="logs"></tbody></table>
+    </section>
+
+    <section id="tab-taps" hidden>
+      <div class="tapLayout">
+        <div class="phone"><canvas id="heat" width="390" height="844"></canvas></div>
+        <div class="side">
+          <p class="mute">화면 크기가 달라도 비율로 맞춰 390 × 844 화면에 겹쳐 그립니다. 점을 누르면 가까운 탭 정보를 보여 줍니다.</p>
+          <p id="tapPick" class="pick"></p>
+          <h3>많이 누른 요소</h3>
+          <table class="grid"><thead><tr><th>요소</th><th>글자</th><th class="n">횟수</th></tr></thead><tbody id="tapTop"></tbody></table>
+          <h3>최근 탭</h3>
+          <table class="grid"><thead><tr><th>시간</th><th>플레이어</th><th>요소</th><th class="n">x, y</th><th class="n">화면</th></tr></thead><tbody id="tapRecent"></tbody></table>
+        </div>
+      </div>
+    </section>
+  </main>
+</section>
+</body>
+</html>
