@@ -9,6 +9,7 @@
 | `js/config.js` | Supabase URL과 publishable 키 (브라우저 공개용 키) |
 | `js/guard.js` | 로그인하지 않았으면 `index.html`로 보내고, 계정별 저장 키를 정합니다. |
 | `js/playlog.js` | 게임 이벤트를 `public.play_logs` 테이블에 저장합니다. |
+| `js/cloudsave.js` | 게임 진행 상태를 계정(`public.game_saves`)에 저장하고, 다른 브라우저에서 접속하면 불러옵니다. |
 | `js/auth.js`, `css/auth.css` | 로그인 페이지 동작과 스타일 |
 | `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
 | `admin.html`, `js/admin.js`, `css/admin.css` | 관리자 페이지 (플레이어 목록, 플레이 로그, 탭 위치 히트맵) |
@@ -63,4 +64,4 @@ cd 261216a && python3 -m http.server 8000
 # http://localhost:8000 접속
 ```
 
-게임 진행 데이터는 지금처럼 브라우저 localStorage에 저장되며, 계정마다 따로 저장됩니다(`mulbit.ko.version1:<user id>`).
+게임 진행 데이터는 브라우저 localStorage(`mulbit.ko.version1:<user id>`)와 계정 저장본(`public.game_saves`)에 함께 저장됩니다. 접속할 때 더 최근 것을 쓰고, 플레이 중에는 10초 안에, 창을 닫거나 숨길 때 바로 계정에 올립니다.

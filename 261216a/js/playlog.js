@@ -4,6 +4,7 @@
   var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
     auth: { storageKey: cfg.storageKey, persistSession: true, autoRefreshToken: true }
   });
+  window.mulbitSb = sb;
   var queue = window.__mulbitQueue;
   var sessionId = crypto.randomUUID();
   var token = null, timer = 0, started = Date.now(), sending = false;

@@ -11,6 +11,12 @@
   }
   window.MULBIT_USER = { id: user.id, email: user.email };
   window.MULBIT_SAVE_KEY = 'mulbit.ko.version1:' + user.id;
+  // 이 브라우저에 있던 진행 상태를 게임이 시작되기 전에 기억해 둡니다 (계정 저장본과 비교용).
+  try {
+    var had = localStorage.getItem(window.MULBIT_SAVE_KEY);
+    window.MULBIT_LOCAL_AT_LOAD = +localStorage.getItem(window.MULBIT_SAVE_KEY + ':at') || 0;
+    window.MULBIT_LOCAL_PLAYED_LOAD = had ? (+JSON.parse(had).played || 0) : -1;
+  } catch (e) { window.MULBIT_LOCAL_PLAYED_LOAD = -1; }
   var queue = window.__mulbitQueue = [];
   window.addEventListener('mulbit:log', function (e) {
     var d = e.detail || {};
