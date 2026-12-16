@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10233d"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://athwcovrfgtaayygdmni.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
-<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script>
+<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script>
 <title>물빛 낚시 · 사계절</title><style>:root{color-scheme:dark;--deep:#0c1c33;--base:#152d48;--soft:#284763;--line:#44637d;--text:#fff8e2;--mute:#b4cde1;--aqua:#68e6de;--gold:#ffd36b;--dark:#2c1c27;font:15px/1.45 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:#08182c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}
@@ -300,7 +300,10 @@ function valid(s){
 let storage=true;
 function read(){try{let v=JSON.parse(localStorage.getItem(KEY));if(v&&valid(v))return v}catch{storage=false}return fresh()}
 let S=read();S.mode='auto';S.costume??=0;S.origin??=nowMonth();
-function save(){try{localStorage.setItem(KEY,JSON.stringify(S));storage=true}catch{storage=false}}
+function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+':at',String(Date.now()));storage=true}catch{storage=false}try{window.dispatchEvent(new Event('mulbit:save'))}catch{}}
+// Account sync (js/cloudsave.js): read the current progress, or replace it with the copy stored on the account.
+function currentSave(){return S}
+function applyCloudSave(v){if(!v||!valid(v))return false;stop();S=v;S.origin??=nowMonth();S.mode='auto';S.costume??=0;peers=[];save();lastBg='';paint();renderRig();return true}
 function odds(p=point(),g=S.genre,b=rig('bait')){
  const list=DB.fish.filter(f=>eligible(p,f,g)),night=slot(),mo=month(),celsius=temperature(p);
  let items=list.map(f=>{
