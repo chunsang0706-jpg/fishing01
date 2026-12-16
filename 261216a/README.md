@@ -13,12 +13,17 @@
 | `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
 | `_headers` | Cloudflare Pages 보안/캐시 헤더 |
 
-## Cloudflare Pages 연결
+## Cloudflare 배포 (Workers Builds)
 
-1. Cloudflare 대시보드 → Workers & Pages → Create → Pages → Connect to Git → `fishing01` 저장소 선택
-2. Framework preset: **None**, Build command: 비워 둠, Build output directory: **`261216a`**
-3. 배포 후 받은 주소(예: `https://xxx.pages.dev`)를 Supabase에 등록:
-   Supabase → Authentication → URL Configuration → Site URL 과 Redirect URLs
+Cloudflare Worker `fishing01`이 이 저장소와 연결돼 있습니다. Build command는 비워 둡니다.
+
+- main 브랜치 → 운영 배포: `npx wrangler deploy --name fishing01 --assets ./261216a --compatibility-date 2026-12-01`
+- 그 외 브랜치/PR → 미리보기: `npx wrangler versions upload --name fishing01 --assets ./261216a --compatibility-date 2026-12-01`
+  미리보기 주소는 PR의 Cloudflare 봇 코멘트에 나옵니다.
+- 빌드가 "The name in your Wrangler configuration file ... must match the name of your Worker" 로 실패하면,
+  Worker를 다시 만든 뒤 빌드 연결 정보가 옛 Worker를 가리키는 것입니다.
+  Worker → Settings → Build 에서 Git 연결을 끊었다가 다시 연결하세요.
+- 배포 주소를 Supabase → Authentication → URL Configuration 의 Site URL / Redirect URLs 에 등록하세요.
 
 ## Supabase
 
