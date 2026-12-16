@@ -1,0 +1,51 @@
+# 물빛 낚시 웹 배포판 (261216a)
+
+이 폴더 전체가 그대로 정적 사이트입니다. 빌드 과정은 없습니다.
+
+| 파일 | 역할 |
+| --- | --- |
+| `index.html` | 로그인 / 회원가입 (이메일 + 비밀번호, Supabase Auth) |
+| `game.html` | 게임 본체. 원본 `mulbit.html`에서 친구와 함께하기(mobile.py, `?crew=1`) 기능을 제거하고 로그인 확인, 플레이 로그를 붙였습니다. |
+| `js/config.js` | Supabase URL과 publishable 키 (브라우저 공개용 키) |
+| `js/guard.js` | 로그인하지 않았으면 `index.html`로 보내고, 계정별 저장 키를 정합니다. |
+| `js/playlog.js` | 게임 이벤트를 `public.play_logs` 테이블에 저장합니다. |
+| `js/auth.js`, `css/auth.css` | 로그인 페이지 동작과 스타일 |
+| `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
+| `_headers` | Cloudflare Pages 보안/캐시 헤더 |
+
+## Cloudflare Pages 연결
+
+1. Cloudflare 대시보드 → Workers & Pages → Create → Pages → Connect to Git → `fishing01` 저장소 선택
+2. Framework preset: **None**, Build command: 비워 둠, Build output directory: **`261216a`**
+3. 배포 후 받은 주소(예: `https://xxx.pages.dev`)를 Supabase에 등록:
+   Supabase → Authentication → URL Configuration → Site URL 과 Redirect URLs
+
+## Supabase
+
+- 프로젝트: `mulbit-fishing` (서울 리전)
+- 회원가입 확인 메일: 기본 메일 발송기는 프로젝트 팀원 주소로만 메일을 보냅니다.
+  일반 사용자가 바로 가입하게 하려면 Authentication → Sign In / Providers → Email 에서 **Confirm email** 을 끄거나, 직접 SMTP를 설정하세요.
+
+### 플레이 로그 (`public.play_logs`)
+
+| event | data |
+| --- | --- |
+| `session_start` | 화면 크기, 브라우저 |
+| `catch` | 어종 번호·이름·등급, 길이(cm), 무게(kg), 가격, 포인트, 낚시법, 자동/수동, 첫 등록, 기록 경신, XP, 레벨, 골드 |
+| `miss` | 실패 이유(조기 챔질, 줄 끊김 등), 포인트, 낚시법 |
+| `session_pause` / `session_resume` / `session_end` | 플레이 시간(초) |
+
+각 사용자는 자기 로그만 쓰고 읽을 수 있습니다(RLS). 전체 통계는 Supabase SQL Editor에서 조회하세요.
+
+```sql
+select event, count(*) from play_logs group by 1 order by 2 desc;
+```
+
+## 로컬에서 확인
+
+```bash
+cd 261216a && python3 -m http.server 8000
+# http://localhost:8000 접속
+```
+
+게임 진행 데이터는 지금처럼 브라우저 localStorage에 저장되며, 계정마다 따로 저장됩니다(`mulbit.ko.version1:<user id>`).

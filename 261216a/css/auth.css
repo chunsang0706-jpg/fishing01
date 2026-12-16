@@ -1,0 +1,21 @@
+:root{color-scheme:dark;--deep:#0c1c33;--base:#152d48;--line:#44637d;--text:#fff8e2;--mute:#b4cde1;--aqua:#68e6de;--gold:#ffd36b;--bad:#ff958a;font:15px/1.5 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text)}
+*{box-sizing:border-box}
+body{margin:0;min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(120% 80% at 50% 0%,#2a5a7d 0%,#152d48 45%,#0c1c33 100%)}
+.card{width:100%;max-width:380px;background:#0b2344e6;border:1px solid #deecff40;border-radius:18px;padding:28px 24px;box-shadow:0 12px 40px #0008}
+h1{margin:0;font-size:30px;letter-spacing:-.5px;color:var(--gold);text-align:center}
+.sub{margin:4px 0 22px;text-align:center;color:var(--mute);font-size:13px}
+.tabs{display:grid;grid-template-columns:1fr 1fr;background:#06182f;border-radius:12px;padding:4px;margin-bottom:18px}
+.tabs button{border:0;background:none;color:var(--mute);font:inherit;font-weight:650;padding:9px;border-radius:9px;cursor:pointer}
+.tabs button[aria-selected=true]{background:var(--base);color:var(--text)}
+label{display:block;font-size:13px;color:var(--mute);margin-bottom:14px}
+input{display:block;width:100%;margin-top:6px;padding:12px;border-radius:10px;border:1px solid var(--line);background:#06182f;color:var(--text);font:inherit;font-size:16px}
+input:focus{outline:2px solid var(--aqua);outline-offset:0;border-color:transparent}
+.btn{display:block;width:100%;text-align:center;text-decoration:none;border:0;border-radius:12px;padding:13px;font:inherit;font-weight:700;cursor:pointer;margin-top:6px}
+.primary{background:var(--gold);color:#2c1c27}
+.primary:disabled{opacity:.6;cursor:wait}
+.ghost{background:none;border:1px solid var(--line);color:var(--text);margin-top:10px}
+.link{display:block;margin:14px auto 0;background:none;border:0;color:var(--mute);font:inherit;font-size:13px;text-decoration:underline;cursor:pointer}
+.who{text-align:center;margin:0 0 16px}
+#msg{min-height:1.5em;margin:16px 0 0;text-align:center;font-size:14px;color:var(--aqua)}
+#msg.err{color:var(--bad)}
+[hidden]{display:none!important}
