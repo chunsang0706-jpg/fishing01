@@ -5,7 +5,7 @@
 // The data.go.kr key is read from the KMA_SERVICE_KEY secret (decoding key). Runs from pg_cron every hour.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
-const KEY = Deno.env.get("KMA_SERVICE_KEY") ?? "";
+const KEY = (Deno.env.get("KMA_SERVICE_KEY") ?? "").trim();
 const VF = "https://apis.data.go.kr/1360000/VilageFcstInfoService_2.0";
 const BEACH = "https://apis.data.go.kr/1360000/BeachInfoservice";
 const db = createClient(Deno.env.get("SUPABASE_URL")!, Deno.env.get("SUPABASE_SERVICE_ROLE_KEY")!);
@@ -49,6 +49,15 @@ function vilageBase() {
 Deno.serve(async (req) => {
   if (!KEY) return Response.json({ skipped: "KMA_SERVICE_KEY is not set" });
   const force = new URL(req.url).searchParams.has("force");
+  if (new URL(req.url).searchParams.has("debug")) {
+    // One raw sample call, without the key, to see why the API answers nothing.
+    const d = kst(Date.now() - 45 * 60e3);
+    const q = new URLSearchParams({ serviceKey: KEY, dataType: "JSON", pageNo: "1", numOfRows: "5", base_date: ymd(d), base_time: hh(d) + "00", nx: "60", ny: "127" });
+    try {
+      const r = await fetch(`${VF}/getUltraSrtNcst?${q}`, { signal: AbortSignal.timeout(12000) });
+      return Response.json({ status: r.status, keyLength: KEY.length, body: (await r.text()).slice(0, 600) });
+    } catch (e) { return Response.json({ error: String(e), keyLength: KEY.length }); }
+  }
   const { data: pts } = await db.from("point_weather").select("point_id,lat,lon,sea,nx,ny,beach_num,observed_at,updated_at");
   if (!pts?.length) return Response.json({ skipped: "no points" });
   const last = Math.max(...pts.map((p) => Date.parse(String(p.observed_at ?? p.updated_at)) || 0));
