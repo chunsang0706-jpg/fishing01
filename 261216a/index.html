@@ -14,12 +14,27 @@
 <body>
 <main class="card">
   <h1>물빛 낚시</h1>
-  <p class="sub">사계절 · 국내 낚시터 206곳</p>
+  <p class="sub">사계절 · 국내 낚시터 170곳</p>
 
   <section id="signed" hidden>
-    <p class="who"><b id="whoEmail"></b> 계정으로 로그인했어요.</p>
+    <p class="who"><b id="whoNick"></b><span id="whoEmail"></span></p>
     <a class="btn primary" href="game.html">게임 시작</a>
     <button type="button" class="btn ghost" id="logout">로그아웃</button>
+  </section>
+
+  <section id="setup" hidden>
+    <p class="who">게임에서 쓸 아이디와 성별을 정해 주세요.</p>
+    <form id="setupForm" novalidate>
+      <label>게임 아이디
+        <input id="setupNick" maxlength="6" autocomplete="nickname" placeholder="한글·영문·숫자 1~6자">
+      </label>
+      <div class="gender" role="radiogroup" aria-label="성별">
+        <label><input type="radio" name="setupGender" value="f" checked> 여자</label>
+        <label><input type="radio" name="setupGender" value="m"> 남자</label>
+      </div>
+      <button class="btn primary" id="setupBtn" type="submit">저장하고 시작</button>
+    </form>
+    <button type="button" class="btn ghost" id="logout2">로그아웃</button>
   </section>
 
   <section id="forms">
@@ -37,6 +52,16 @@
       <label id="confirmWrap" hidden>비밀번호 확인
         <input id="password2" type="password" autocomplete="new-password" minlength="6">
       </label>
+      <div id="signupExtra" hidden>
+        <label>게임 아이디
+          <input id="nick" maxlength="6" autocomplete="nickname" placeholder="한글·영문·숫자 1~6자">
+        </label>
+        <div class="gender" role="radiogroup" aria-label="성별">
+          <label><input type="radio" name="gender" value="f" checked> 여자</label>
+          <label><input type="radio" name="gender" value="m"> 남자</label>
+        </div>
+        <p class="hint">기본 캐릭터는 반팔 티셔츠와 청바지 차림이에요. 아이디와 성별은 나중에 바꿀 수 없어요.</p>
+      </div>
       <button class="btn primary" id="submit" type="submit">로그인</button>
     </form>
     <button type="button" class="link" id="forgot">비밀번호를 잊으셨나요?</button>
