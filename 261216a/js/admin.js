@@ -48,7 +48,7 @@
     if (r.error) { $('status').textContent = r.error.message; return; }
     players = r.data || [];
     var keep = $('fUser').value;
-    $('fUser').innerHTML = '<option value="">전체</option>' + players.map(function (p) { return '<option value="' + p.user_id + '">' + esc(p.email) + '</option>'; }).join('');
+    $('fUser').innerHTML = '<option value="">전체</option>' + players.map(function (p) { return '<option value="' + p.user_id + '">' + esc((p.nick ? p.nick + ' · ' : '') + p.email) + '</option>'; }).join('');
     $('fUser').value = keep;
     renderPlayers();
   }
@@ -69,8 +69,8 @@
     $('stats').innerHTML = [['가입 플레이어', total], ['24시간 안에 플레이', active], ['전체 낚은 수', sum('catches')], ['전체 탭', sum('taps')]]
       .map(function (s) { return '<div class="stat"><b>' + s[1].toLocaleString('ko-KR') + '</b><span>' + s[0] + '</span></div>'; }).join('');
     $('players').innerHTML = players.map(function (p) {
-      return '<tr data-id="' + p.user_id + '"' + (p.user_id === selected ? ' class="on"' : '') + '><td>' + esc(p.email) + '</td><td>' + when(p.signed_up) + '</td><td>' + when(p.last_play) + '</td><td class="n">' + p.sessions + '</td><td class="n">' + p.catches + '</td><td class="n">' + p.taps + '</td><td class="n">' + dur(p.play_seconds) + '</td></tr>';
-    }).join('') || '<tr><td colspan="7" class="mute">아직 가입한 플레이어가 없어요.</td></tr>';
+      return '<tr data-id="' + p.user_id + '"' + (p.user_id === selected ? ' class="on"' : '') + '><td>' + esc(p.nick || '-') + (p.gender ? ' <span class="mute">' + (p.gender === 'm' ? '남' : '여') + '</span>' : '') + '</td><td>' + esc(p.email) + '</td><td>' + when(p.signed_up) + '</td><td>' + when(p.last_play) + '</td><td class="n">' + p.sessions + '</td><td class="n">' + p.catches + '</td><td class="n">' + p.taps + '</td><td class="n">' + dur(p.play_seconds) + '</td></tr>';
+    }).join('') || '<tr><td colspan="8" class="mute">아직 가입한 플레이어가 없어요.</td></tr>';
   }
   $('players').addEventListener('click', function (e) {
     var tr = e.target.closest('tr[data-id]'); if (!tr) return;

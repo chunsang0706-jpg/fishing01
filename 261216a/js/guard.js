@@ -9,7 +9,14 @@
     location.replace('index.html');
     return;
   }
-  window.MULBIT_USER = { id: user.id, email: user.email };
+  var meta = user.user_metadata || {};
+  if (!meta.nick || (meta.gender !== 'm' && meta.gender !== 'f')) {
+    // 게임 아이디와 성별을 아직 정하지 않은 계정은 로그인 페이지에서 먼저 정합니다.
+    window.MULBIT_SAVE_KEY = 'mulbit.ko.signedout';
+    location.replace('index.html');
+    return;
+  }
+  window.MULBIT_USER = { id: user.id, email: user.email, nick: meta.nick, gender: meta.gender };
   window.MULBIT_SAVE_KEY = 'mulbit.ko.version1:' + user.id;
   // 이 브라우저에 있던 진행 상태를 게임이 시작되기 전에 기억해 둡니다 (계정 저장본과 비교용).
   try {
