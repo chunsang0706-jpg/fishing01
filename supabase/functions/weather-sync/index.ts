@@ -98,7 +98,11 @@ Deno.serve(async (req) => {
     const wsd = obs.find((x) => x.category === "WSD");
     const wavs = fc.filter((x) => x.category === "WAV");
     const wav = wavs.find((x) => x.fcstDate + x.fcstTime >= want) ?? wavs[0];
-    gridWx.set(g, { wind: wsd ? Number(wsd.obsrValue) : null, wave: wav ? Number(wav.fcstValue) : null });
+    // Offshore grids often have no observation: use the forecast wind for this hour instead.
+    const wsdF = fc.filter((x) => x.category === "WSD").find((x) => x.fcstDate + x.fcstTime >= want);
+    const obsWind = wsd ? Number(wsd.obsrValue) : NaN;
+    const wind = Number.isFinite(obsWind) && obsWind >= 0 && obsWind < 80 ? obsWind : wsdF ? Number(wsdF.fcstValue) : null;
+    gridWx.set(g, { wind, wave: wav ? Number(wav.fcstValue) : null });
   });
 
   // 3. Sea temperature: buoys at beaches near any point; each point uses the nearest beach that reported one.
