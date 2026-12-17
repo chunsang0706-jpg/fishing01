@@ -26,6 +26,7 @@ main{display:flex;min-height:0;flex:1}
 #loc{position:absolute;left:50%;top:15px;transform:translateX(-50%);display:grid;justify-items:center;gap:6px;width:max-content;max-width:80%;pointer-events:none}
 .place{pointer-events:auto;border-radius:22px;background:linear-gradient(#233753ee,#10253be8);padding:8px 16px 8px 12px;border:2px solid #ffe6a3;box-shadow:0 0 0 2px #221e36ab,0 4px 0 #16183266;font-size:18px;font-weight:900;text-shadow:1px 2px #101526;letter-spacing:-.5px}
 .place b{color:#ffdb89;font-size:20px;margin-left:4px}
+#voyage{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:700;color:#ffe9a8;background:#09203ad9;border:1px solid #ffd674aa;padding:3px 11px;border-radius:12px;white-space:nowrap;pointer-events:none}.manual #voyage{top:10px}
 #sky{font-size:12px;font-weight:700;color:white;text-shadow:0 1px 2px #091531;padding:4px 13px;background:#0e2546b8;border-radius:20px}
 #help{position:absolute;right:12px;top:14px;width:36px;min-height:36px;font-size:18px;border-radius:50%;border-color:#ddd8}
 #hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;padding:8px 15px;font-weight:700;font-size:14px;color:#f3faff;background:#0b213ce0;border:1px solid #a3cdd185;border-radius:20px;box-shadow:0 3px #07183450;pointer-events:none;text-align:center;text-wrap:balance}
@@ -197,6 +198,7 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
    <div id="loc"><button class="place" data-act="places"><i data-i="pin"></i><span id="place"></span><b>›</b></button><div id="sky"></div></div>
    
    <button id="help" data-act="help" aria-label="낚시 도움말">?</button>
+   <div id="voyage" hidden></div>
    <div id="trophy"></div>
    <div id="fight"><div class="flex"><strong id="target"></strong><span id="hpText"></span></div><div class="meter"><div id="hp"></div></div><div class="flex"><b>줄 텐션</b><span id="advice"></span></div><div class="tension"><div id="safe"></div><i id="pointer"></i></div><div class="flex legend"><span>느슨함</span><span>적정</span><span>위험</span></div></div>
    <div id="hint" aria-live="polite"></div>
@@ -319,6 +321,7 @@ function fixSave(v){
    let back=0;for(const k of ['rod','reel'])for(const i of v.own[k]||[])back+=OLD_GEAR[k][i]||0;
    v.gold=(Number(v.gold)||0)+back;v.gear2=1;if(back)v.refund=back
   }
+  if(v.voyage&&!(byPt.has(v.voyage.pt)&&Number.isFinite(v.voyage.dep)))v.voyage=null;
   if(!byPt.has(v.pt)){v.pt='river0';v.genre='D'}
   else if(!methods(byPt.get(v.pt)).includes(v.genre))v.genre=methods(byPt.get(v.pt))[0];
   for(const k of ['bag','tank','log'])if(Array.isArray(v[k]))v[k]=v[k].filter(f=>f&&species(f.id)).map(f=>{if(!byPt.has(f.pt))f.pt=v.pt;return f});
@@ -541,7 +544,7 @@ function frame(ms){
  if(document.hidden||paused){lastNow=ms;return}
  if(ms-lastNow<1000/42)return;
  let dt=Math.min((ms-lastNow)/1000,.09);lastNow=ms;S.played+=dt;step(dt);
- let m=clockText()+slot()+season();if(lastMark!==m){lastMark=m;showLoc()}
+ let m=clockText()+slot()+season();if(lastMark!==m){lastMark=m;showLoc();voyageTick()}
  scene(clock)
 }
 window.addEventListener('pagehide',()=>{save();leaveRoom()});window.addEventListener('blur',()=>setPressed(false));
@@ -1166,11 +1169,46 @@ function placeRows(){
  rows.map(p=>btn('<div class="grow"><b>'+p.n+'</b> <small>'+p.reg+' · '+p.ty+'<br>'+(Object.keys(p.boost).slice(0,3).join(' · ')||(p.ty==='선상'?'선상 채비':'다양한 연안 어종'))+'</small></div><em>'+(p.id===S.pt?'현재 위치':'이동 ›')+'</em>','trip',p.id,'row'+(p.id===S.pt?' current':''))).join('')||empty('검색어와 맞는 포인트가 없어요.','places'))
 }
 const MOVE_WAIT=180000;
+// Boat trips: departures every hour on the hour and at half past (server time), 1 hour at sea,
+// then the angler is put ashore at the nearest land point.
+let timeSkew=0;
+fetch(location.href,{method:'HEAD',cache:'no-store'}).then(r=>{const t=Date.parse(r.headers.get('date'));if(t)timeSkew=t-Date.now()}).catch(()=>{});
+const serverNow=()=>Date.now()+timeSkew,TRIP=3600000,HALF=1800000;
+const nextDeparture=()=>Math.ceil((serverNow()+1000)/HALF)*HALF;
+const hm=ms=>{const k=new Date(ms+9*3600e3);return String(k.getUTCHours()).padStart(2,'0')+':'+String(k.getUTCMinutes()).padStart(2,'0')};
+const minsLeft=ms=>Math.max(1,Math.ceil((ms-serverNow())/60000));
+const aboard=()=>!!(S.voyage&&serverNow()>=S.voyage.dep&&serverNow()<S.voyage.dep+TRIP);
+function nearestShore(p){
+ let best=null,bd=1e9;
+ for(const q of DB.points){if(q.ty==='선상'||q.sea==='I')continue;const dx=(q.lon-p.lon)*Math.cos(p.lat*Math.PI/180),dy=q.lat-p.lat,dd=dx*dx+dy*dy;if(dd<bd){bd=dd;best=q}}
+ return best
+}
+function voyageTick(){
+ const v=S.voyage,el=$('voyage');
+ if(!v){if(!el.hidden)el.hidden=true;return}
+ const p=byPt.get(v.pt),now=serverNow();
+ if(now<v.dep){const s=p.n.replace(/ ?선상$/,'')+' 선상 출항 '+minsLeft(v.dep)+'분 전';if(el.textContent!==s)el.textContent=s;el.hidden=false;return}
+ if(['fight','haul'].includes(phase))return;
+ if(now<v.dep+TRIP){
+  if(S.pt!==v.pt){withdraw();S.pt=v.pt;S.genre=methods(p).includes(v.genre)?v.genre:methods(p)[0];S.movedAt=Date.now();peers=[];lastBg='';save();paint();tell(p.n+' 출항! '+hm(v.dep+TRIP)+'에 돌아와요.')}
+  const s=p.n.replace(/ ?선상$/,'')+' 선상 · 귀항 '+minsLeft(v.dep+TRIP)+'분 전';if(el.textContent!==s)el.textContent=s;el.hidden=false;return
+ }
+ // Trip over: go ashore at the nearest land point.
+ const land=nearestShore(p);S.voyage=null;el.hidden=true;
+ if(S.pt===v.pt&&land){withdraw();S.pt=land.id;S.genre=methods(land)[0];S.movedAt=Date.now();peers=[];lastBg='';save();paint();tell('배에서 내려 '+land.n+'(으)로 왔어요.')}
+ else save()
+}
 function moveWait(){return Math.max(0,MOVE_WAIT-(Date.now()-(Number(S.movedAt)||0)))}
 function waitText(){let t=Math.ceil(moveWait()/1000);return ((t>=60?Math.floor(t/60)+'분 ':'')+(t%60?t%60+'초':'')).trim()}
+function boatPart(p,gs){
+ const v=S.voyage;
+ if(aboard())return '<p class="note">'+(v.pt===p.id?'지금 이 배를 타고 있어요.':byPt.get(v.pt).n+' 배를 타고 있어요.')+' '+hm(v.dep+TRIP)+'에 돌아와 가장 가까운 육지 포인트에 내려요.</p>';
+ if(v&&v.pt===p.id)return '<p class="note">'+hm(v.dep)+' 출항을 예약했어요 ('+DB.gen[v.genre]+'). 출항 '+minsLeft(v.dep)+'분 전이에요.</p>'+btn('예약 취소','unreserve','','btn wide');
+ return '<p class="note">배는 매시 정각과 30분에 출항해요. 출항하면 1시간 동안 배에서 내릴 수 없고, 돌아오면 가장 가까운 육지 포인트에 내려요.'+(v?' 지금 예약한 '+byPt.get(v.pt).n+' 대신 이 배로 바꿔요.':'')+'</p>'+label(hm(nextDeparture())+' 출항 예약 · 낚시법 선택')+'<div class="tabs">'+gs.map(g=>btn(DB.gen[g],'reserve',g,'')).join('')+'</div>'
+}
 function tripView(){
- let p=byPt.get(arg),gs=methods(p),ss=DB.fish.filter(f=>gs.some(g=>eligible(p,f,g)));
- return caption(p.n,p.reg+' · '+p.ty)+'<div class="note">수온 '+temperature(p)+'°C · 누적 '+(Number(S.points[p.id])||0)+'마리 · 등장 어종 '+ss.length+'종</div>'+(arg!==S.pt&&moveWait()>0?'<p class="note">포인트 이동은 3분마다 할 수 있어요. '+waitText()+' 남았어요.</p>':'')+label('사용할 낚시법을 선택해 이동')+'<div class="tabs">'+gs.map(g=>btn(DB.gen[g],'move',g,g===S.genre?'on':'')).join('')+'</div>'+label('이곳에서 만나는 물고기')+fishGrid(ss.sort((a,b)=>(p.boost[b.name]||1)-(p.boost[a.name]||1)),p)
+ let p=byPt.get(arg),gs=methods(p),ss=DB.fish.filter(f=>gs.some(g=>eligible(p,f,g))),boat=p.ty==='선상';
+ return caption(p.n,p.reg+' · '+p.ty)+'<div class="note">수온 '+temperature(p)+'°C · 누적 '+(Number(S.points[p.id])||0)+'마리 · 등장 어종 '+ss.length+'종</div>'+(boat&&arg!==S.pt?boatPart(p,gs):(arg!==S.pt&&aboard()?'<p class="note">배를 타고 있어요. '+hm(S.voyage.dep+TRIP)+'에 돌아온 뒤 이동할 수 있어요.</p>':arg!==S.pt&&moveWait()>0?'<p class="note">포인트 이동은 3분마다 할 수 있어요. '+waitText()+' 남았어요.</p>':'')+label(arg===S.pt?'낚시법 바꾸기':'사용할 낚시법을 선택해 이동')+'<div class="tabs">'+gs.map(g=>btn(DB.gen[g],'move',g,g===S.genre?'on':'')).join('')+'</div>')+label('이곳에서 만나는 물고기')+fishGrid(ss.sort((a,b)=>(p.boost[b.name]||1)-(p.boost[a.name]||1)),p)
 }
 function gearDesc(k,a){
  switch(k){
@@ -1410,10 +1448,16 @@ $('app').addEventListener('click',e=>{
  else if(k==='lockFish'){let f=S.bag.find(x=>x.key===+v);if(f){f.lock=!f.lock;save();refresh()}}
  else if(k==='move'){
  if(!methods(byPt.get(arg)).includes(v))return;
+ if(arg!==S.pt&&aboard())return tell('배를 타고 있어요. '+hm(S.voyage.dep+TRIP)+'에 돌아와요.');
+ if(arg!==S.pt&&byPt.get(arg).ty==='선상')return;
  if(arg!==S.pt&&moveWait()>0)return tell('다른 포인트로는 '+waitText()+' 뒤에 이동할 수 있어요.');
  if(lock())return;
  if(arg!==S.pt)S.movedAt=Date.now();
  stop();S.pt=arg;S.genre=v;peers=[];updateRoomCount();syncSoon();save();closeSheet();tell(point().n+' · '+DB.gen[v])
+ }else if(k==='reserve'){
+ const p=byPt.get(arg);if(!p||p.ty!=='선상'||!methods(p).includes(v)||aboard())return;
+ S.voyage={pt:p.id,genre:v,dep:nextDeparture()};save();voyageTick();closeSheet();tell(p.n+' '+hm(S.voyage.dep)+' 출항 예약 완료')
+ }else if(k==='unreserve'){if(!aboard()){S.voyage=null;save();voyageTick();refresh();tell('출항 예약을 취소했어요.')}
  }else if(k==='buy'||k==='equip'){let [t,id]=v.split('-');if(k==='buy')buy(t,+id);else touchGear(t,+id)}
  else if(k==='refill'){
  let a=get('bait',fresh().sets[S.genre+(S.genre==='W'?type():'')].bait);
@@ -1429,7 +1473,7 @@ $('app').addEventListener('click',e=>{
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 
 $('baitBtn').dataset.val='bait';
-paint();requestAnimationFrame(frame);startRoom();
+paint();voyageTick();setInterval(()=>{if(!paused)voyageTick()},5000);requestAnimationFrame(frame);startRoom();
 
 
 </script></body></html>
