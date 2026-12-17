@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10233d"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://athwcovrfgtaayygdmni.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
-<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script>
+<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script><script src="js/weather.js" defer></script>
 <title>물빛 낚시 · 사계절</title><style>:root{color-scheme:dark;--deep:#0c1c33;--base:#152d48;--soft:#284763;--line:#44637d;--text:#fff8e2;--mute:#b4cde1;--aqua:#68e6de;--gold:#ffd36b;--dark:#2c1c27;font:15px/1.45 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:#08182c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}
@@ -27,7 +27,7 @@ main{display:flex;min-height:0;flex:1}
 .place{pointer-events:auto;border-radius:22px;background:linear-gradient(#233753ee,#10253be8);padding:8px 16px 8px 12px;border:2px solid #ffe6a3;box-shadow:0 0 0 2px #221e36ab,0 4px 0 #16183266;font-size:18px;font-weight:900;text-shadow:1px 2px #101526;letter-spacing:-.5px}
 .place b{color:#ffdb89;font-size:20px;margin-left:4px}
 #voyage{position:absolute;left:50%;top:150px;transform:translateX(-50%);z-index:3;font-size:12px;font-weight:700;color:#ffe9a8;background:#09203ad9;border:1px solid #ffd674aa;padding:3px 11px;border-radius:12px;white-space:nowrap;pointer-events:none}.manual #voyage{top:10px}
-#sky{font-size:12px;font-weight:700;color:white;text-shadow:0 1px 2px #091531;padding:4px 13px;background:#0e2546b8;border-radius:20px}
+#sky{white-space:pre-line;text-align:center;font-size:12px;font-weight:700;color:white;text-shadow:0 1px 2px #091531;padding:4px 13px;background:#0e2546b8;border-radius:20px}
 #help{position:absolute;right:12px;top:14px;width:36px;min-height:36px;font-size:18px;border-radius:50%;border-color:#ddd8}
 #hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;padding:8px 15px;font-weight:700;font-size:14px;color:#f3faff;background:#0b213ce0;border:1px solid #a3cdd185;border-radius:20px;box-shadow:0 3px #07183450;pointer-events:none;text-align:center;text-wrap:balance}
 #hint.hot{background:#59252cf5;border:2px solid #ffdf80;color:#fff4aa;font-size:17px}
@@ -263,7 +263,19 @@ function oldSeasonAt(ms=Date.now()){
 const season=()=>seasonAt();
 const month=()=>kst().getUTCMonth()+1;
 function seasonal(f,m){return f.mon.split(',').some(v=>{let [a,b]=v.split('-').map(Number);if(!b)b=a;return a<=b?m>=a&&m<=b:m>=a||m<=b})}
-const temperature=p=>DB.temps[p.sea][month()-1]+(p.sea==='I'?(p.reg.includes('강원')?-2:p.lat<36?2:0):0);
+const wx=id=>(window.MULBIT_WEATHER||{})[id];
+// Freshwater: the monthly average rises up to +4°C while the sun is up (peak at 15:00) and falls to -1°C by sunrise, hour by hour.
+function freshShift(){
+ const h=Math.floor(hourNow()),r=Math.round(SUNRISE[kst().getUTCMonth()]),peak=15;
+ if(h>=r&&h<=peak)return -1+5*(h-r)/(peak-r);
+ const k=((h-peak)+24)%24/((r+24-peak)%24||24);return 4-5*k
+}
+// Sea: real water temperature from the nearest KMA buoy when the server has one, otherwise the monthly average.
+const temperature=p=>{
+ if(p.sea==='I')return +(DB.temps.I[month()-1]+(p.reg.includes('강원')?-2:p.lat<36?2:0)+freshShift()).toFixed(1);
+ const w=wx(p.id);return w&&Number.isFinite(w.sst)?+(+w.sst).toFixed(1):DB.temps[p.sea][month()-1]
+};
+function weatherText(p){const w=wx(p.id);if(!w||p.sea==='I')return '';const a=[];if(Number.isFinite(w.wind))a.push('풍속 '+(+w.wind).toFixed(1)+'m/s');if(Number.isFinite(w.wave))a.push('파고 '+(+w.wave).toFixed(1)+'m');return a.join(' · ')};
 function eligible(p,s,g){
  if(!s.gen.includes(g)||!s.seas.includes(p.sea))return false;
  if(p.sea==='I')return p.pool.includes(s.i);
@@ -1096,7 +1108,7 @@ function rank(s){return '<b style="color:'+colors[s.rar]+'">'+RAR[s.rar]+'</b>'}
 function sign(g){return [...g].map(i=>DB.gen[i]).join(' · ')}
 function showLoc(){
  const p=point();$('place').textContent=p.n;
- $('sky').textContent=seasons[season()]+'  ·  '+clockText()+' '+slots[slot()]+'  ·  수온 '+temperature(p)+'°C';
+ const wt=weatherText(p);$('sky').textContent=seasons[season()]+'  ·  '+clockText()+' '+slots[slot()]+'  ·  수온 '+temperature(p)+'°C'+(wt?'\n'+wt:'');
  let o=odds(),picks=Object.keys(p.boost).map(n=>DB.fish.find(a=>a.name===n&&methods(p).some(g=>eligible(p,a,g)))).filter(Boolean);
  let samples=[...new Set([...picks,...o.map(x=>x.f)])].slice(0,3);
  $('species').innerHTML=samples.map(s=>btn(photo(s)+s.name,'detail',s.i,'')).join('')
@@ -1208,7 +1220,7 @@ function boatPart(p,gs){
 }
 function tripView(){
  let p=byPt.get(arg),gs=methods(p),ss=DB.fish.filter(f=>gs.some(g=>eligible(p,f,g))),boat=p.ty==='선상';
- return caption(p.n,p.reg+' · '+p.ty)+'<div class="note">수온 '+temperature(p)+'°C · 누적 '+(Number(S.points[p.id])||0)+'마리 · 등장 어종 '+ss.length+'종</div>'+(boat&&arg!==S.pt?boatPart(p,gs):(arg!==S.pt&&aboard()?'<p class="note">배를 타고 있어요. '+hm(S.voyage.dep+TRIP)+'에 돌아온 뒤 이동할 수 있어요.</p>':arg!==S.pt&&moveWait()>0?'<p class="note">포인트 이동은 3분마다 할 수 있어요. '+waitText()+' 남았어요.</p>':'')+label(arg===S.pt?'낚시법 바꾸기':'사용할 낚시법을 선택해 이동')+'<div class="tabs">'+gs.map(g=>btn(DB.gen[g],'move',g,g===S.genre?'on':'')).join('')+'</div>')+label('이곳에서 만나는 물고기')+fishGrid(ss.sort((a,b)=>(p.boost[b.name]||1)-(p.boost[a.name]||1)),p)
+ return caption(p.n,p.reg+' · '+p.ty)+'<div class="note">수온 '+temperature(p)+'°C'+(weatherText(p)?' · '+weatherText(p):'')+' · 누적 '+(Number(S.points[p.id])||0)+'마리 · 등장 어종 '+ss.length+'종</div>'+(boat&&arg!==S.pt?boatPart(p,gs):(arg!==S.pt&&aboard()?'<p class="note">배를 타고 있어요. '+hm(S.voyage.dep+TRIP)+'에 돌아온 뒤 이동할 수 있어요.</p>':arg!==S.pt&&moveWait()>0?'<p class="note">포인트 이동은 3분마다 할 수 있어요. '+waitText()+' 남았어요.</p>':'')+label(arg===S.pt?'낚시법 바꾸기':'사용할 낚시법을 선택해 이동')+'<div class="tabs">'+gs.map(g=>btn(DB.gen[g],'move',g,g===S.genre?'on':'')).join('')+'</div>')+label('이곳에서 만나는 물고기')+fishGrid(ss.sort((a,b)=>(p.boost[b.name]||1)-(p.boost[a.name]||1)),p)
 }
 function gearDesc(k,a){
  switch(k){
@@ -1473,6 +1485,7 @@ $('app').addEventListener('click',e=>{
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 
 $('baitBtn').dataset.val='bait';
+window.addEventListener('mulbit:weather',()=>{lastMark=''});
 paint();voyageTick();setInterval(()=>{if(!paused)voyageTick()},5000);requestAnimationFrame(frame);startRoom();
 
 
