@@ -184,6 +184,47 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
  #app #trophy img{width:100px;height:34px}
  #app #trophy em,#app #trophy b{font-size:11px}
 }
+.kMode{display:flex;background:#0a1a2e;border-radius:12px;padding:3px}
+.kMode button{flex:1;padding:8px 0;border-radius:9px;font-weight:800;color:var(--mute);min-height:40px}
+.kMode button.on{background:linear-gradient(#4bc9be,#23858d);color:#f6fff9;box-shadow:inset 0 1px 0 #bfffee}
+.kGenres{display:flex;gap:6px;overflow-x:auto;padding-bottom:2px;scrollbar-width:none}
+.kGenres button{flex:none;padding:7px 12px;border-radius:999px;background:#1e3a56;border:1px solid #375873;font-size:14px;white-space:nowrap;min-height:38px}
+.kGenres button.on{background:#68e6de22;border-color:var(--aqua);color:var(--aqua)}
+.kGenres small{font-size:11px;color:var(--gold);margin-left:4px}
+.kLoad{background:linear-gradient(160deg,#21486c,#173552);border:1px solid #3f6788;border-radius:16px;padding:10px}
+.kLoad .flex b{color:var(--aqua);font-size:14px}.kLoad .flex small{color:var(--mute);font-size:12px}
+.kSlots{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-top:8px}
+.kSlot{position:relative;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 2px 9px;border-radius:12px;background:#0b1d33aa;border:2px solid transparent;text-align:center;min-height:96px;word-break:keep-all}
+.kSlot.on{border-color:var(--aqua);background:#0b1d33}
+#sheetBody .kSlot img,.kSlot>i{width:42px;height:32px;object-fit:contain}
+.kSlot small{font-size:11px;color:var(--mute);line-height:1.2}
+.kSlot b{font-size:12px;line-height:1.2;font-weight:600;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.kBar{position:absolute;left:10px;right:10px;bottom:3px;height:3px;border-radius:3px}
+.kNow,.kItem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;background:#1e3a56;border:1px solid #375873;border-radius:14px;padding:10px}
+.kNow small{display:block;color:var(--mute);font-size:12px}.kNow b{font-size:15px}
+#sheetBody .kNow img{width:64px;height:50px;object-fit:contain;flex:none}
+.kStat{display:grid;grid-template-columns:4.6em minmax(0,1fr) auto;align-items:center;gap:8px;font-size:12px;margin-top:5px}
+.kStat span{color:var(--mute)}.kStat b{font-weight:600;white-space:nowrap;text-align:right}
+.kTrack{height:7px;border-radius:7px;background:#0a1a2e;position:relative;overflow:hidden}
+.kTrack i{position:absolute;inset:0 auto 0 0;border-radius:7px;background:var(--aqua)}
+.kTrack i.ghost{background:#ffffff40}.kTrack i.gain{background:#6fe39a}.kTrack i.loss{background:#ff8a7a}
+.kUp{color:#6fe39a}.kDown{color:#ff8a7a}em.kUp,em.kDown{font-style:normal}
+.kList{display:grid;gap:7px}
+.kItem{min-height:62px}.kItem.cur{border-color:var(--aqua);background:#1d4560}.kItem.sel{box-shadow:0 0 0 2px var(--gold)}
+#sheetBody .kItem img{width:52px;height:40px;object-fit:contain;flex:none}
+.kItem small{display:block;font-size:12px;color:var(--mute)}
+.kTag{flex:none;font-size:12px;padding:6px 9px;border-radius:10px;text-align:center;min-width:64px;line-height:1.25}
+.kTag.wear{color:var(--aqua);background:#68e6de1c}.kTag.own{background:#ffffff14}
+.kTag.buy{background:linear-gradient(#ffe9a6,#ffc24c);color:#3b2600;font-weight:800}.kTag.poor{background:#ffffff0a;color:#ff9c8f}
+.kCmp{position:sticky;bottom:-18px;margin:12px -15px -18px;padding:12px 15px 18px;background:#16314f;border-top:1px solid #4a7194;border-radius:20px 20px 0 0;box-shadow:0 0 0 100vmax #030a1499;z-index:2}
+.kVs{display:grid;grid-template-columns:minmax(0,1fr) 22px minmax(0,1fr);align-items:center;gap:6px;text-align:center}
+.kVs.one{grid-template-columns:1fr}.kVs>span{color:var(--aqua);font-size:18px}
+.kCard{background:#0b1d33;border-radius:14px;padding:8px;border:1px solid #2c4a68}.kCard.new{border-color:var(--aqua)}
+.kCard small{display:block;font-size:11px;color:var(--mute)}.kCard b{display:block;font-size:14px;line-height:1.3}
+#sheetBody .kCard img{width:58px;height:44px;object-fit:contain}
+.kStats{background:#0b1d3380;border-radius:12px;padding:4px 10px 8px;margin-top:8px}.kStats .kTrack{height:10px}
+.kCmp .actRow{margin-top:10px}.kCmp .actRow button{flex:1;min-height:48px}.kCmp .kClose{flex:.6}
+.kEq{background:linear-gradient(#4bc9be,#23858d)!important;color:#f6fff9}
 </style></head>
 <body>
 <div id="app">
@@ -1143,8 +1184,7 @@ function show(name,val='',back=false){
  }else if(!back)stack.push([page,arg,B.scrollTop]);
  paused=true;setPressed(false);page=name;arg=val;
  if(name==='profile'&&!back){portraitChoice=S.gender;wardrobeChoice=S.costume}
- if(name==='shop'&&val)shopTab=val;
- if(name==='gear'&&val)gearTab=val;
+ if((name==='shop'||name==='gear')&&val)gearTab=val==='gear'?'rod':val;
  $('sheetHelp').hidden=name!=='gear';$('veil').hidden=false;$('back').style.visibility=stack.length?'visible':'hidden';$('title').textContent=titles[name];refresh(false);$('sheet').querySelector('[data-act=close]').focus({preventScroll:true})
 }
 function closeSheet(){
@@ -1243,14 +1283,6 @@ const PRIMARY={U:'범용 스피닝릴',L:'범용 스피닝릴',F:'범용 스피�
 function reelSize(r,g){return r.sizes[g]||Object.values(r.sizes)[0]}
 const setOf=g=>S.sets[g==='W'?(g===S.genre?'W'+type():'Wo'):g];
 function wornNote(k,a){return k==='rod'?tierBadge(a.tier)+' 힘 '+a.cap:k==='reel'?tierBadge(a.tier)+' 규격 '+reelSize(a,S.genre):k==='line'?a.lb+' lb':'남은 수량 '+stock()+'개'}
-function gearView(){
- const g=S.genre,names={rod:'로드',reel:'릴',line:'낚싯줄',bait:'미끼·채비'};if(g==='D')delete names.reel;
- if(!names[gearTab])gearTab='rod';
- const k=gearTab;
- const worn='<div class="worn">'+Object.entries(names).map(([j,t])=>{const a=rig(j);return btn(toolPhoto(j,a)+'<span><small>'+t+'</small><b>'+a.n+'</b><small>'+wornNote(j,a)+'</small></span>','gTab',j,'wornCell'+(j===k?' on':''))}).join('')+(g==='D'?'<div class="wornCell none"><span><small>릴</small><b>없음</b><small>민장대라 릴이 필요 없어요</small></span></div>':'')+'</div>';
- const list=K[k].filter(a=>canUse(k,a)&&(k==='bait'||S.own[k].includes(a.id))).sort((a,b)=>(a.tier??0)-(b.tier??0)).map(a=>entryGear(k,a,false)).join('');
- return '<div class="flex"><h3>'+point().n+'</h3><button class="link" data-act="odds">입질 확률 ›</button></div>'+tabs(Object.fromEntries(methods(point()).map(i=>[i,DB.gen[i]])),'genre',g)+label('지금 착용 중')+worn+label(names[k]+' 바꾸기 · 눌러서 장착')+'<div>'+list+'</div><div class="actRow">'+btn('상점에서 더 좋은 장비 보기','shop',k==='line'||k==='bait'?k:'gear')+btn('선택 완료','close','','goldBtn')+'</div>'
-}
 function oldGearView(){
  let g=S.genre,tip=g==='D'?'릴 없이 찌를 쓰는 전용 장대입니다.':g==='W'?'원투대·릴·줄은 바다와 민물에서 함께 쓰고 미끼만 교체합니다.':g==='U'?'민물 루어 전용 낚싯대와 릴을 사용합니다.':'현재 장소에 맞는 보유 장비입니다.';
  let names={...gearNames};if(g==='D')delete names.reel;
@@ -1258,38 +1290,93 @@ function oldGearView(){
  let k=gearTab;
  return '<div class="actRow">'+btn('포인트','places')+btn('확률','odds')+btn('쿨러','bag')+btn('도움말','help')+'</div>'+caption(point().n,DB.water[point().sea])+tabs(Object.fromEntries(methods(point()).map(i=>[i,DB.gen[i]])),'genre',g)+'<p class="note">'+tip+'</p>'+tabs(names,'gTab',k)+'<div>'+K[k].filter(a=>canUse(k,a)&&(k==='bait'||S.own[k].includes(a.id))).map(a=>entryGear(k,a,false)).join('')+'</div><div class="actRow">'+btn('상점에서 구매','shop',k)+btn('선택 완료','close','','goldBtn')+'</div>'
 }
-let shopGenre='';
-function shopRow(k,a,g){
- const owned=S.own[k].includes(a.id),on=setOf(g)[k]===a.id;
- const info=k==='rod'?'힘 '+a.cap+' · 입질 속도 ×'+(50/a.sec).toFixed(2):'규격 '+reelSize(a,g)+' · 힘 ×'+a.pw+' · 제어 '+Math.round(100*(1-a.m))+'%';
- const act=on?'<em>장착 중</em>':owned?btn('장착','sEquip',k+'-'+a.id+'-'+g):btn(fmt(a.p)+'원<br>구매','sBuy',k+'-'+a.id+'-'+g,'goldBtn');
- return '<div class="row'+(on?' current':'')+'">'+toolPhoto(k,a)+'<div class="grow"><b>'+tierBadge(a.tier)+' '+a.n+'</b><small>'+info+(owned&&!a.tier?' · 기본 지급':'')+'</small></div>'+act+'</div>'
+const SLOTS={rod:'로드',reel:'릴',line:'낚싯줄',bait:'미끼',cool:'쿨러'};
+let shopGenre='',pick=null;
+// 태클박스와 상점이 함께 쓰는 장비 화면. 상점에서는 다른 장르의 로드·릴도 볼 수 있어요.
+function kGenre(){return page==='shop'&&shopGenre?shopGenre:S.genre}
+function kOff(k,g){return k==='reel'&&g==='D'||(k==='line'||k==='bait')&&g!==S.genre}
+function kWorn(k,g){return k==='cool'?cool():get(k,setOf(g)[k])}
+function kFits(k,a,g){return k==='rod'?fits(a,g):k==='reel'?g!=='D'&&reelFits(a,g):k==='bait'?matchesBait(a,g,point()):true}
+function kOwned(k,a){return k==='bait'?(S.inv[a.id]||0)>0:S.own[k].includes(a.id)}
+function kStats(k,a,g){
+ if(k==='rod')return [['힘',a.cap,''+a.cap],['입질 속도',50/a.sec,'×'+(50/a.sec).toFixed(2)]];
+ if(k==='reel')return [['힘',a.pw,'×'+a.pw],['제어',Math.round(100*(1-a.m)),Math.round(100*(1-a.m))+'%']];
+ if(k==='line')return [['강도',a.lb,a.lb+' lb'],['힘',a.m,'×'+a.m],['입질 지수',a.bite,''+a.bite]];
+ if(k==='cool')return [['보관',a.c,a.c+'마리']];
+ return []
 }
-function nextSet(g){
- const rod=get('rod',setOf(g).rod),t=rod.tier+1,r=K.rod.find(a=>a.fit===g&&a.tier===t);
- if(!r)return null;
- const reel=g==='D'?null:K.reel.find(a=>a.kind===PRIMARY[g]&&a.tier===t);
- const cost=(S.own.rod.includes(r.id)?0:r.p)+(reel&&!S.own.reel.includes(reel.id)?reel.p:0);
- return {t,rod:r,reel,cost}
+function kSub(k,a,g){
+ if(k==='rod')return sign(a.fit)+(a.fit.includes('W')?' · 바다·민물 겸용':'');
+ if(k==='reel')return a.kind+' · 규격 '+reelSize(a,g);
+ if(k==='line')return a.lb+' lb · 힘 ×'+a.m;
+ if(k==='bait'){const t=Object.keys(a.tb);return (t.length?'잘 무는 어종 · '+t.slice(0,3).join(', '):(a.water==='r'?'민물':'바다')+' 미끼')+' · '+a.q+'개 묶음'}
+ return '최대 '+a.c+'마리'
 }
-function gearShop(){
- const g=shopGenre||S.genre,info=DB.genInfo[g],n=nextSet(g),here=methods(point());
- let h=label('1. 낚시 장르 고르기')+'<div class="genres">'+Object.keys(DB.gen).map(x=>btn(DB.gen[x]+(x===S.genre?'<small>지금 낚시 중</small>':here.includes(x)?'<small>이 포인트 가능</small>':''),'sGenre',x,'btn'+(x===g?' on':''))).join('')+'</div>';
- h+='<div class="tile"><div class="grow"><b>'+DB.gen[g]+'</b><small>대표 어종 · '+info.fish+'<br>주요 장비 · '+info.gear+'<br>핵심 플레이 · '+info.play+'</small></div></div>';
- h+=label('2. 추천 업그레이드');
- if(n)h+='<div class="row current">'+toolPhoto('rod',n.rod)+'<div class="grow"><b>'+tierBadge(n.t)+' '+n.rod.n+(n.reel?' + '+n.reel.n:'')+'</b><small>'+(n.reel?'로드와 '+n.reel.kind+'을 함께 사서 바로 장착해요.':'민장대라 릴 없이 로드만 사면 돼요.')+'</small></div>'+btn(fmt(n.cost)+'원<br>세트 구매','sSet',g,'goldBtn')+'</div>';
- else h+='<p class="note">이미 최상 등급 로드를 쓰고 있어요.</p>';
- h+=label('3. 로드 직접 고르기')+K.rod.filter(a=>a.fit===g).map(a=>shopRow('rod',a,g)).join('');
- if(g==='D')h+='<p class="note">민물 대낚시는 릴 없이 민장대로 해요.</p>';
- else{
-  h+=label('4. 릴 직접 고르기');
-  for(const kind of [...new Set(K.reel.filter(a=>reelFits(a,g)).map(a=>a.kind))]){
-   const list=K.reel.filter(a=>a.kind===kind);
-   h+='<p class="note"><b>'+kind+'</b> · 이 장르에서는 규격 '+reelSize(list[0],g)+'으로 써요.</p>'+list.map(a=>shopRow('reel',a,g)).join('')
-  }
- }
+function kBars(k,g,w,a){
+ const top={};
+ for(const x of K[k].filter(x=>kFits(k,x,g)))for(const [n,v] of kStats(k,x,g))top[n]=Math.max(top[n]||0,v);
+ const pc=(n,v)=>Math.max(5,100*v/(top[n]||1)),cur=Object.fromEntries(kStats(k,w,g).map(x=>[x[0],x]));
+ return kStats(k,a||w,g).map(([n,v,t])=>{
+  if(!a)return '<div class="kStat"><span>'+n+'</span><div class="kTrack"><i style="width:'+pc(n,v)+'%"></i></div><b>'+t+'</b></div>';
+  const c=cur[n],up=v>c[1]+1e-9,dn=v<c[1]-1e-9;
+  const bars=up?'<i class="gain" style="width:'+pc(n,v)+'%"></i><i class="ghost" style="width:'+pc(n,c[1])+'%"></i>':dn?'<i class="loss" style="width:'+pc(n,c[1])+'%"></i><i style="width:'+pc(n,v)+'%"></i>':'<i style="width:'+pc(n,v)+'%"></i>';
+  return '<div class="kStat"><span>'+n+'</span><div class="kTrack">'+bars+'</div><b>'+c[2]+' → <em class="'+(up?'kUp':dn?'kDown':'')+'">'+t+'</em></b></div>'
+ }).join('')
+}
+function kDelta(k,g,w,a){
+ if(!w||w.id===a.id||k==='bait')return '';
+ const cur=Object.fromEntries(kStats(k,w,g).map(x=>[x[0],x[1]]));
+ return kStats(k,a,g).map(([n,v])=>{const d=v-cur[n];if(Math.abs(d)<1e-9)return '';
+  return '<span class="'+(d>0?'kUp':'kDown')+'">'+n+' '+(d>0?'▲':'▼')+(Number.isInteger(d)?Math.abs(d):Math.abs(d).toFixed(2))+'</span>'}).join(' ')
+}
+function kState(k,w,a){
+ if(k==='bait'){const n=S.inv[a.id]||0;
+  if(page==='gear')return '<span class="kTag '+(w.id===a.id?'wear">사용 중':'own">바꾸기')+'<br>×'+n+'</span>';
+  return '<span class="kTag '+(a.p<=S.gold?'buy':'poor')+'">'+fmt(a.p)+'원<br>'+a.q+'개</span>'}
+ if(w&&w.id===a.id)return '<span class="kTag wear">'+(k==='cool'?'사용 중':'착용 중')+'</span>';
+ if(kOwned(k,a))return '<span class="kTag own">보유<br>장착</span>';
+ return a.p<=S.gold?'<span class="kTag buy">'+fmt(a.p)+'원</span>':'<span class="kTag poor">'+fmt(a.p)+'원<br>'+fmt(a.p-S.gold)+'원 부족</span>'
+}
+function kList(k,g,w){
+ let l=K[k].filter(a=>kFits(k,a,g));
+ if(page==='gear')l=l.filter(a=>kOwned(k,a)||a.id===w?.id);
+ return l.sort((a,b)=>k==='line'?a.lb-b.lb:k==='cool'?a.c-b.c:(a.tier??0)-(b.tier??0)||a.p-b.p)
+}
+function kCompare(k,g,w,a){
+ const same=a.id===w.id,have=kOwned(k,a),id=k+'-'+a.id,gid=id+'-'+g,gearKind=k==='rod'||k==='reel';
+ const no=t=>'<button class="btn" disabled>'+t+'</button>';
+ let go;
+ if(k==='bait')go=(!same&&have?btn('이 미끼 쓰기','equip',id,'btn kEq'):'')+(page==='shop'?(a.p<=S.gold?btn(fmt(a.p)+'원 · '+a.q+'개 사기','buy',id,'goldBtn'):no(fmt(a.p-S.gold)+'원 부족')):'')||no('사용 중');
+ else if(same)go=no(k==='cool'?'사용 중':'착용 중');
+ else if(have)go=gearKind&&g!==S.genre?btn('장착하기','sEquip',gid,'btn kEq'):btn('장착하기','equip',id,'btn kEq');
+ else if(a.p>S.gold)go=no(fmt(a.p-S.gold)+'원 부족');
+ else go=gearKind?btn(fmt(a.p)+'원 · 사고 장착','sBuy',gid,'goldBtn'):btn(fmt(a.p)+'원 · '+(k==='cool'?'사기':'사고 장착'),'buy',id,'goldBtn');
+ const card=(x,t,c)=>'<div class="kCard'+c+'"><small>'+t+'</small>'+toolPhoto(k,x)+'<b>'+(x.tier!=null?tierBadge(x.tier)+' ':'')+x.n+'</b><small>'+kSub(k,x,g)+'</small></div>';
+ return '<div class="kCmp" role="dialog" aria-label="장비 비교">'+(same?'<div class="kVs one">'+card(a,'지금 '+(k==='bait'?'사용':'착용')+' 중',' new')+'</div>':'<div class="kVs">'+card(w,'지금','')+'<span>→</span>'+card(a,have?'바꿀 장비':'상점',' new')+'</div>')+(k==='bait'?'':'<div class="kStats">'+kBars(k,g,w,same?null:a)+'</div>')+'<div class="actRow">'+btn('닫기','kPick','','btn kClose')+go+'</div></div>'
+}
+function kitView(){
+ const shop=page==='shop',g=kGenre(),gs=shop?Object.keys(DB.gen):methods(point()),here=methods(point());
+ if(!SLOTS[gearTab]||kOff(gearTab,g))gearTab='rod';
+ const k=gearTab,w=kWorn(k,g);
+ if(pick!=null&&!get(k,pick))pick=null;
+ let h='<div class="kMode">'+btn('태클박스','kMode','gear',shop?'':'on')+btn('상점','kMode','shop',shop?'on':'')+'</div>';
+ h+='<div class="flex"><h3>'+point().n+'</h3>'+(shop?'<small>보유 <em>'+fmt(S.gold)+'원</em></small>':'<button class="link" data-act="odds">입질 확률 ›</button>')+'</div>';
+ h+='<div class="kGenres">'+gs.map(x=>btn(DB.gen[x]+(x===S.genre?'<small>낚시 중</small>':shop&&here.includes(x)?'<small>이 포인트</small>':''),shop?'sGenre':'genre',x,x===g?'on':'')).join('')+'</div>';
+ h+='<div class="kLoad"><div class="flex"><b>'+DB.gen[g]+' 장비</b><small>칸을 눌러 바꾸기</small></div><div class="kSlots">'+Object.entries(SLOTS).map(([j,t])=>{
+  const a=kWorn(j,g),off=kOff(j,g);
+  return '<button class="kSlot'+(j===k?' on':'')+'" data-act="gTab" data-val="'+j+'"'+(off?' disabled':'')+'>'+(off||!a?'<i></i>':toolPhoto(j,a))+'<small>'+t+'</small><b>'+(j==='reel'&&g==='D'?'필요 없음':off?'낚시 중 장르만':a?a.n:'-')+'</b>'+(!off&&a&&a.tier!=null?'<span class="kBar t'+a.tier+'"></span>':'')+'</button>'
+ }).join('')+'</div></div>';
+ h+='<div class="kNow">'+toolPhoto(k,w)+'<div class="grow"><small>지금 '+SLOTS[k]+'</small><b>'+(w.tier!=null?tierBadge(w.tier)+' ':'')+w.n+(k==='bait'?' <em>×'+(S.inv[w.id]||0)+'</em>':'')+'</b>'+(k==='bait'?'<small>'+kSub(k,w,g)+'</small>':kBars(k,g,w))+'</div></div>';
+ const l=kList(k,g,w);
+ h+=label((shop?SLOTS[k]+' 판매 목록':'내 '+SLOTS[k])+' · 눌러서 비교')+'<div class="kList">'+l.map(a=>'<button class="kItem'+(a.id===w.id?' cur':'')+(pick===a.id?' sel':'')+'" data-act="kPick" data-val="'+a.id+'">'+toolPhoto(k,a)+'<div class="grow"><b>'+(a.tier!=null?tierBadge(a.tier)+' ':'')+a.n+'</b><small>'+(kDelta(k,g,w,a)||kSub(k,a,g))+'</small></div>'+kState(k,w,a)+'</button>').join('')+'</div>';
+ if(!shop)h+='<p class="note">더 좋은 '+SLOTS[k]+'는 위의 상점 탭에서 같은 방식으로 비교하고 살 수 있어요.</p>';
+ if(shop&&k==='bait')h+=btn('기본 미끼 10개 무료 보충','refill','','btn wide')+'<p class="note">현재 낚시법의 기본 미끼가 모두 소진되면 무료로 보충할 수 있습니다.</p>';
+ if(k==='cool')h+='<p class="note">쿨러를 사면 가지고 있는 것 중 가장 큰 쿨러가 자동으로 쓰여요.</p>';
+ if(pick!=null)h+=kCompare(k,g,w,get(k,pick));
  return h
 }
+function gearView(){return kitView()}
+function shopView(){return kitView()}
 function equipFor(g,k,id){
  if(g===S.genre&&lock())return false;
  for(const key of Object.keys(S.sets))if(key[0]===g)S.sets[key][k]=id;
@@ -1300,22 +1387,6 @@ function buyGear(k,id,g){
  if(a.p>S.gold)return tell('돈이 부족해요. 쿨러에서 물고기를 팔아 보세요.');
  S.gold-=a.p;S.own[k].push(id);
  tell(a.n+(equipFor(g,k,id)?' 구매 · 장착 완료':' 구매 완료'));save();tone(930);paint();refresh()
-}
-function buySet(g){
- const n=nextSet(g);if(!n)return;
- if(n.cost>S.gold)return tell('돈이 부족해요. '+fmt(n.cost-S.gold)+'원이 더 필요해요.');
- if(g===S.genre&&lock())return;
- S.gold-=n.cost;
- for(const [k,a] of [['rod',n.rod],['reel',n.reel]])if(a){if(!S.own[k].includes(a.id))S.own[k].push(a.id);equipFor(g,k,a.id)}
- tell(tierBadgeText(n.t)+' 세트 구매 · 장착 완료');save();tone(930);paint();refresh()
-}
-const tierBadgeText=t=>TIERS[t]+' 등급';
-function shopView(){
- let k=shopTab;if(!['gear','line','bait','cool'].includes(k))k=shopTab='gear';
- const head=caption('보유 '+fmt(S.gold)+'원',point().n)+tabs({gear:'로드·릴',line:'낚싯줄',bait:'미끼',cool:'쿨러'},'shopTab',k);
- if(k==='gear')return head+gearShop();
- const list=K[k].filter(a=>k!=='bait'||canUse(k,a)).sort((a,b)=>a.p-b.p);
- return head+(k==='cool'?'<p class="note">쿨러를 사면 가지고 있는 것 중 가장 큰 쿨러가 자동으로 쓰여요.</p>':k==='bait'?'<p class="note">지금 낚시법('+DB.gen[S.genre]+')에 쓰는 미끼예요.</p>':'')+'<div>'+list.map(a=>entryGear(k,a,true)).join('')+'</div>'+(k==='bait'?btn('기본 미끼 10개 무료 보충','refill','','btn wide')+'<p class="note">현재 낚시법의 기본 미끼가 모두 소진되면 무료로 보충할 수 있습니다.</p>':'')
 }
 function oldShopView(){
  let k=shopTab;
@@ -1435,6 +1506,7 @@ $('restore').addEventListener('change',async e=>{
 $('app').addEventListener('click',e=>{
  let b=e.target.closest('[data-act]');if(!b){if(e.target===$('veil'))closeSheet();return}
  let k=b.dataset.act,v=b.dataset.val;
+ if(k!=='kPick')pick=null;
 
  if(['bag','tank','dex','profile','shop','odds','trip','places','detail','bulk','help','gear'].includes(k)){show(k,v);return}
  if(k==='mode')chooseMode();
@@ -1452,7 +1524,8 @@ $('app').addEventListener('click',e=>{
  else if(k==='shopTab'){shopTab=v;refresh(false)}
  else if(k==='sGenre'){shopGenre=v;refresh(false)}
  else if(k==='sBuy'||k==='sEquip'){let [t,id,g]=v.split('-');if(k==='sBuy')buyGear(t,+id,g);else if(S.own[t].includes(+id)&&equipFor(g,t,+id)){save();paint();refresh();tell(get(t,+id).n+' 장착')}}
- else if(k==='sSet')buySet(v);
+ else if(k==='kPick'){pick=v===''?null:+v;refresh()}
+ else if(k==='kMode'){if(v===page)return;page=v;$('title').textContent=titles[v];$('sheetHelp').hidden=v!=='gear';if(v==='gear')shopGenre='';refresh(false)}
  else if(k==='genre'){
  if(!methods(point()).includes(v)||v===S.genre||lock())return;
  stop();S.genre=v;save();paint();refresh(false)
