@@ -10,6 +10,10 @@
 | `js/guard.js` | 로그인하지 않았으면 `index.html`로 보내고, 계정별 저장 키를 정합니다. |
 | `js/playlog.js` | 게임 이벤트를 `public.play_logs` 테이블에 저장합니다. |
 | `js/cloudsave.js` | 게임 진행 상태를 계정(`public.game_saves`)에 저장하고, 다른 브라우저에서 접속하면 불러옵니다. |
+| `js/weather.js`, `js/skyfx.js` | 실제 날씨 불러오기와 맑음·흐림·비·눈 화면 효과 |
+| `js/ground.js` | 포인트 종류별 발판(갯바위, 항구, 방파제, 백사장, 강, 호수, 선상)과 물가의 파도 |
+| `js/pointmap.js`, `js/koreamap.js` | 확대·축소 포인트 지도와 해안선 자료(Natural Earth 1:10m, 퍼블릭 도메인) |
+| `js/sound.js` | 파도·강물·비·바람·새·릴 소리(Web Audio 합성, 음원 파일 없음)와 진동 |
 | `js/auth.js`, `css/auth.css` | 로그인 페이지 동작과 스타일 |
 | `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
 | `admin.html`, `js/admin.js`, `css/admin.css` | 관리자 페이지 (플레이어 목록, 플레이 로그, 탭 위치 히트맵) |
@@ -87,3 +91,10 @@ cd 261216a && python3 -m http.server 8000
 - 선상: 매시 정각과 30분에 출항(서버 시각 기준). 선상 포인트를 눌러 예약하고, 출항하면 1시간 동안 배에 있다가 가장 가까운 육지 포인트에 내립니다.
 - 실제 기상: `point_weather` 테이블을 Edge Function `weather-sync`가 매시 50분에 기상청 API로 채웁니다(풍속 초단기실황, 파고 단기예보, 수온 해수욕장 부이). 인증키는 Supabase Edge Function 비밀값 `KMA_SERVICE_KEY`(공공데이터포털 Decoding 키). 값이 없으면 월평균 수온을 씁니다.
 - 민물 수온: 월평균에서 해가 뜬 뒤 15시까지 최대 +4도로 오르고, 다음 일출까지 −1도로 내려갑니다(1시간 단위).
+
+## 2026-12-24 화면·소리 개선
+
+- 날씨: `point_weather.sky`(clear/cloud/rain/snow). 강수형태(PTY) 실황이 있으면 비·눈, 없으면 단기예보 하늘상태(SKY)로 1은 맑음, 3·4는 흐림. 진눈깨비는 기온 1도 이하면 눈, 아니면 비. 민물 12곳도 표에 넣었습니다. 자료가 6시간 넘게 오래되면 맑음으로 그립니다.
+- 랜딩: 물고기가 물에서 나와 줄에 매달려 발앞 바닥에 놓이고, 낚싯대는 물고기가 바닥에 닿은 뒤 내려옵니다(`landingPath`, `HAUL_TIME` 1.75초).
+- 포인트 화면: 리스트 대신 지도에서 고르고, 정보와 이동 버튼은 지도 아래에 나옵니다. 이름은 겹치지 않는 만큼만 보이고 확대하면 모두 보입니다.
+- 설정: 소리(`S.sound`)와 진동(`S.vib`). 소리는 이번 업데이트에서 한 번 켜집니다. 진동은 브라우저의 Vibration API를 쓰므로 아이폰에서는 울리지 않습니다.
