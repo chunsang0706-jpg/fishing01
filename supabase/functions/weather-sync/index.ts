@@ -1,6 +1,7 @@
-// Hourly weather for the sea fishing points, from the Korea Meteorological Administration (data.go.kr).
+// Hourly weather for the fishing points, from the Korea Meteorological Administration (data.go.kr).
 // - wind (WSD, m/s): 초단기실황 at the point's forecast grid
 // - wave (WAV, m):   단기예보 at the point's forecast grid (sea grids only)
+// - sky:            clear / cloud / rain / snow, from the observed precipitation type (PTY) and the forecast sky (SKY)
 // - sst (°C):        해수욕장 수온 (getTwBuoyBeach) at the nearest beach with a buoy
 // The data.go.kr key is read from the KMA_SERVICE_KEY secret (decoding key). Runs from pg_cron every hour.
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -46,6 +47,17 @@ function vilageBase() {
   return { base_date: ymd(d), base_time: String(b).padStart(2, "0") + "00" };
 }
 
+// PTY: 0 none, 1 rain, 2 rain+snow, 3 snow, 4 shower, 5 drizzle, 6 drizzle+flurries, 7 flurries. SKY: 1 clear, 3 mostly cloudy, 4 overcast.
+type Sky = "clear" | "cloud" | "rain" | "snow";
+function skyState(pty: number, sky: number, temp: number): Sky | null {
+  if (pty === 3 || pty === 7) return "snow";
+  if (pty === 2 || pty === 6) return temp <= 1 ? "snow" : "rain";
+  if (pty === 1 || pty === 4 || pty === 5) return "rain";
+  if (sky === 1) return "clear";
+  if (sky === 3 || sky === 4) return "cloud";
+  return null;
+}
+
 Deno.serve(async (req) => {
   if (!KEY) return Response.json({ skipped: "KMA_SERVICE_KEY is not set" });
   const force = new URL(req.url).searchParams.has("force");
@@ -88,7 +100,7 @@ Deno.serve(async (req) => {
   const target = kst(Date.now() + 30 * 60e3);
   const want = ymd(target) + hh(target) + "00";
   const grids = [...new Set(pts.map((p) => p.nx + "," + p.ny))];
-  const gridWx = new Map<string, { wind: number | null; wave: number | null }>();
+  const gridWx = new Map<string, { wind: number | null; wave: number | null; sky: Sky | null }>();
   await pool(grids, 8, async (g) => {
     const [nx, ny] = g.split(",");
     const [obs, fc] = await Promise.all([
@@ -102,11 +114,17 @@ Deno.serve(async (req) => {
     const wsdF = fc.filter((x) => x.category === "WSD").find((x) => x.fcstDate + x.fcstTime >= want);
     const obsWind = wsd ? Number(wsd.obsrValue) : NaN;
     const wind = Number.isFinite(obsWind) && obsWind >= 0 && obsWind < 80 ? obsWind : wsdF ? Number(wsdF.fcstValue) : null;
-    gridWx.set(g, { wind, wave: wav ? Number(wav.fcstValue) : null });
+    // Rain and snow: what is observed now, or the forecast for this hour where nothing is observed.
+    const seen = (c: string) => Number(obs.find((x) => x.category === c)?.obsrValue ?? NaN);
+    const ahead = (c: string) => Number(fc.find((x) => x.category === c && x.fcstDate + x.fcstTime >= want)?.fcstValue ?? NaN);
+    const valid = (v: number) => Number.isFinite(v) && v > -90 && v < 90;
+    const pty = valid(seen("PTY")) && seen("PTY") >= 0 ? seen("PTY") : ahead("PTY");
+    const temp = valid(seen("T1H")) ? seen("T1H") : ahead("TMP");
+    gridWx.set(g, { wind, wave: wav ? Number(wav.fcstValue) : null, sky: skyState(pty, ahead("SKY"), temp) });
   });
 
   // 3. Sea temperature: buoys at beaches near any point; each point uses the nearest beach that reported one.
-  const close = new Map(pts.map((p) => [p.point_id, near(p)]));
+  const close = new Map(pts.map((p) => [p.point_id, p.sea === "I" ? [] : near(p)]));
   const nums = [...new Set([...close.values()].flatMap((l) => l.map((b) => b.n)))];
   const st = kst(Date.now() - 60 * 60e3);
   const searchTime = ymd(st) + hh(st) + "00";
@@ -123,7 +141,7 @@ Deno.serve(async (req) => {
     const w = gridWx.get(p.nx + "," + p.ny);
     const wave = w?.wave != null && w.wave >= 0 && w.wave < 20 ? w.wave : null;
     const wind = w?.wind != null && w.wind >= 0 && w.wind < 80 ? w.wind : null;
-    return { point_id: p.point_id, lat: p.lat, lon: p.lon, sea: p.sea, nx: p.nx, ny: p.ny, beach_num: p.beach_num, wind, wave, sst: p.beach_num ? sst.get(p.beach_num) ?? null : null, observed_at: at, updated_at: at };
+    return { point_id: p.point_id, lat: p.lat, lon: p.lon, sea: p.sea, nx: p.nx, ny: p.ny, beach_num: p.beach_num, wind, wave, sky: w?.sky ?? null, sst: p.beach_num ? sst.get(p.beach_num) ?? null : null, observed_at: at, updated_at: at };
   });
   const { error } = await db.from("point_weather").upsert(rows, { onConflict: "point_id", ignoreDuplicates: false });
   return Response.json({ ok: !error, error: error?.message, points: rows.length, grids: grids.length, beaches: nums.length, sst: sst.size, learned: todo.length });
