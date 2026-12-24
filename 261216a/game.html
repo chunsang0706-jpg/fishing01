@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10233d"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://athwcovrfgtaayygdmni.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
-<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script><script src="js/weather.js" defer></script><script src="js/skyfx.js"></script><script src="js/ground.js"></script><script src="js/sound.js"></script><script src="js/koreamap.js"></script><script src="js/pointmap.js"></script><script src="js/gearart.js"></script><script src="js/gearui.js"></script>
+<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script><script src="js/weather.js" defer></script><script src="js/skyfx.js"></script><script src="js/ground.js"></script><script src="js/sound.js"></script><script src="js/koreamap.js"></script><script src="js/pointmap.js"></script><script src="js/gearart.js"></script><script src="js/gearui.js"></script><script src="js/myinfo.js"></script>
 <title>물빛 낚시 · 사계절</title><style>:root{color-scheme:dark;--deep:#0c1c33;--base:#152d48;--soft:#284763;--line:#44637d;--text:#fff8e2;--mute:#b4cde1;--aqua:#68e6de;--gold:#ffd36b;--dark:#2c1c27;font:15px/1.45 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:#08182c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}
@@ -187,16 +187,26 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
  #app #trophy img{width:100px;height:34px}
  #app #trophy em,#app #trophy b{font-size:11px}
 }
-/* 태클박스와 상점 (js/gearui.js). 글자 크기는 rem으로 두어 글자 확대에 맞춰 줄바꿈됩니다 (1rem = 15px). */
+/* 내 정보·가방·상점 (js/myinfo.js, js/gearui.js). 글자 크기는 rem으로 두어 글자 확대에 맞춰 줄바꿈됩니다 (1rem = 15px). */
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .kUp{color:#7ff0ab}.kDown{color:#ffa196}.kSame{color:var(--mute)}
 #app .tier{font-size:.8667rem;line-height:1.35;padding:1px 6px}
 #sheet{position:relative}#sheet.kit{height:calc(100% - 6px);max-height:calc(100% - 6px);background:#102b46}
-#sheet.kit #title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+#sheet.kit #title{flex:none;font-size:1.2rem;padding:0 4px 0 8px}#sheet.slim #title{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 #sheet.kit .btn,#sheet.kit .goldBtn{min-height:44px}
 #sheet.kit .sheetHead{padding:3px 6px;gap:2px;flex:none}#sheet.kit .sheetHead>button{width:44px;height:44px;flex:none;margin:0}#sheet.kit #back[style*=hidden]{display:none}
-#kTabs{flex:1;display:flex;gap:3px;background:#0a1a2e;border-radius:12px;padding:3px}#kTabs[hidden]{display:none}
-#kTabs button{flex:1;min-height:44px;padding:4px;border-radius:10px;font-size:1.2rem;font-weight:800;color:#c3d6e6}#kTabs button.on{background:#20c9ac;color:#06231f}
+#kMeta{display:none}#sheet.kit #kMeta{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-end;gap:4px}#sheet.kit #kMeta .kPlace{flex:1 1 0;background:none;font-size:1rem}#sheet.kit #kMeta button{min-height:44px}
+#sheet .kGoBag{flex:none;width:auto;min-width:48px;padding:4px 9px;font-size:1rem;background:#17465a!important;border:1px solid #20c9ac;color:#c9fff4}#sheet .kGear{flex:none;width:44px;background:none!important}
+.kSlim{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:9px;text-align:left;padding:0 4px;background:none!important}.kSlim .face{width:36px!important;height:36px!important}.kSlim .kWho{flex:0 1 150px;min-width:0}.kWho b,.kHero b{display:block;font-size:1.0667rem;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#fff}.kWho i,.kHero i{font-size:.8667rem;color:var(--gold)}
+#sheet .meter{display:block;margin:3px 0}#sheet .meter span{display:block;height:100%;background:linear-gradient(#b3ffe9,#3bd8bd)}
+#kBar{flex:none;border-bottom:1px solid #2f506d;background:#102b46}#kBar[hidden]{display:none}
+.kHero{position:relative;height:132px;overflow:hidden}#sheet .kHero canvas{display:block;width:100%;height:100%;border-radius:0;image-rendering:auto}.kHero>div{position:absolute;right:10px;bottom:8px;width:min(56%,15rem);background:#0b2038e8;border:1px solid #6f90ab;border-radius:12px;padding:7px 11px}.kHero small{display:block;font-size:.8667rem;color:#dcebf5;text-align:right;font-variant-numeric:tabular-nums}.kHero>button{position:absolute;right:10px;top:6px;min-height:44px;padding:4px 12px;font-size:.9333rem;background:#0b2038d9;border:1px solid #6f90ab}
+.kInfoTabs{display:flex;gap:6px;padding:5px 12px}.kInfoTabs>div{flex:1;min-width:0;display:flex}.kInfoTabs>div button{flex:1;min-width:0;min-height:44px;font-size:1.0667rem;color:#c3d6e6;border-radius:0;border-bottom:3px solid #2f506d}.kInfoTabs .on{color:#ffe08a!important;border-color:#ffcf5a!important;font-weight:850}.kToShop{flex:none;min-height:44px;padding:4px 10px;font-size:1rem;color:#9ff0e2;border:1px solid #20c9ac}
+.kSet{display:flex;align-items:stretch;gap:6px}#sheetBody>.kSet+.kSet{margin-top:6px}.kSet>button:first-child,.kOff{flex:1;min-width:0;display:flex;align-items:center;justify-content:flex-start;gap:9px;min-height:54px;padding:4px 10px 4px 6px;text-align:left;background:#1a3b59;border:1px solid #3f6582;border-radius:12px;font-size:1rem}
+#sheetBody .kSet img,.kSet .kNone{width:44px;height:44px;object-fit:contain;flex:none}.kSet small{flex:none;width:3.6em;font-size:.8667rem;color:#c3d6e6}.kSet b{flex:1 1 0;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kSet span:not(.tier){flex:none;font-size:.9333rem;font-weight:600;color:#dcebf5;font-variant-numeric:tabular-nums}.kSet i{color:#9ff0e2;font-weight:700}.kSet .kNone{font-size:.8667rem}.kSet>.btn{flex:none;padding:4px 12px;font-size:1rem}.kOff{opacity:.8}.kGenre>button:first-child{min-height:48px;padding-left:12px;background:#17465a;border-color:#20c9ac}.kGenre small{width:auto}
+.kPick{background:#0b2038;border-radius:12px;padding:9px}.kPick>*+*{margin-top:8px}
+.kSum2,.kStats{display:grid;grid-template-columns:repeat(auto-fit,minmax(6rem,1fr));gap:7px}.kSum2>div,.kStats>div{background:#0b2038;border-radius:12px;padding:8px 12px;text-align:center}.kSum2 small,.kStats small{display:block;font-size:.8667rem;color:#c3d6e6}.kSum2 b,.kStats b{font-size:1.2rem;font-variant-numeric:tabular-nums}.kStats i{font-size:.8667rem;margin-left:2px;color:#c3d6e6}
+.kDex{background:#1a3b59;border:1px solid #3f6582;border-radius:12px;padding:10px 12px}.kDex .btn{margin-top:8px}
 #sheet.kit #sheetBody{flex:1;padding:5px 12px calc(20px + env(safe-area-inset-bottom));position:relative}#sheet.kit #sheetBody>*+*{margin-top:5px}
 .kTop{display:flex;gap:8px;flex-wrap:wrap}
 .kSel{position:relative;flex:1 1 9rem;min-width:0;display:block}
@@ -215,8 +225,12 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 .kNow small{font-size:.8667rem;color:#9ff0e2;flex:none}.kNow b{flex:0 1 auto;min-width:3.4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kNow span:not(.tier){flex:1 1 0;min-width:0;font-size:.8667rem;font-weight:600;color:#dcebf5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kNow .tier{flex:none}.kNow i{font-size:.8667rem;color:#9ff0e2}
 .kTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kTools .kSel{flex:1 1 6.4rem}#app .kTools select{font-size:.9333rem;padding-left:9px;padding-right:22px}.kHow{font-size:.9333rem;font-weight:700;flex:none;margin-right:2px}
 .kCheck{flex:none;min-height:44px;padding:4px 5px;font-size:.9333rem;gap:6px;white-space:nowrap}.kCheck i{width:20px;height:20px;border:2px solid #8fb0c9;border-radius:6px;background:#0b2038;align-items:center;justify-content:center}.kCheck[aria-checked=true] i{background:#20c9ac;border-color:#20c9ac}.kCheck[aria-checked=true] i:after{content:'✓';color:#06231f;font-size:15px;font-weight:900}
-.kGrid{display:grid;gap:7px;grid-template-columns:repeat(3,minmax(0,1fr))}
-.kGrid.shop.rod,.kGrid.shop.reel,.kGrid.cool{grid-template-columns:repeat(2,minmax(0,1fr))}.kGrid.line{grid-template-columns:minmax(0,1fr);gap:6px}.kGrid.gear.bait{grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.kGroups,.kChips{display:flex;gap:5px}.kGroups button,.kChips button{flex:1 1 auto;min-height:44px;padding:4px 8px;font-size:1.0667rem;border-radius:11px;background:#0b2038;border:2px solid transparent;color:#d5e4f0}.kGroups .on{background:#ffcf5a;color:#2b1a00;border-color:#fff0a7}.kGroups button{flex-basis:0}
+.kChips{flex:1 1 0;min-width:0}.kChips button{font-size:.9333rem;padding:4px 5px;min-width:44px;border-color:#3f6582}.kChips .on{background:#17465a;border-color:#20c9ac;color:#fff}.kChips.wrap{flex-wrap:wrap}.kChips.wrap button{padding-inline:12px}
+#sheetBody .kKinds.sub{grid-template-columns:repeat(3,minmax(0,1fr));padding:0;position:static;margin:5px 0 0}.kKinds.sub button{flex-direction:row;gap:5px;min-height:44px;padding:2px}#sheetBody .kKinds.sub img{width:28px;height:28px}
+#sheet .kFilter{flex:none;font-size:.9333rem;padding:4px 11px}.kFilter.on{text-shadow:none!important;background:#20c9ac!important;color:#06231f!important}.kWear{display:flex;gap:6px}.kWear .kNow{flex:1 1 0;width:auto;min-width:0}.kWear .kSel{flex:none;width:7.4rem}#app .kWear select{font-size:.9333rem;padding-left:9px;padding-right:22px}
+.kChecks{display:grid}.kChecks .kCheck{justify-content:flex-start;min-height:48px;font-size:1rem}
+.kGrid{display:grid;gap:6px;grid-template-columns:minmax(0,1fr)}.kGrid.bait.gear{grid-template-columns:repeat(4,minmax(0,1fr))}
 .kItem{position:relative;flex-direction:column;justify-content:flex-start;gap:4px;padding:5px 5px 7px;background:#1a3b59;border:1.5px solid #3f6582;border-radius:13px;text-align:center;font-weight:600;min-width:0}
 .kItem.cur{border-color:#20c9ac;background:#17465a}.kItem.sel{outline:3px solid #fff;outline-offset:-1px}.kItem.off .kPic img,.kItem.out .kPic img{opacity:.55}
 .kPic{position:relative;display:block;width:100%;border-radius:9px;background:radial-gradient(circle at 42% 34%,#5f87a6,#294d6b 78%)}
@@ -225,16 +239,24 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 .kFav{position:absolute;right:4px;top:1px;color:#ffd84f;font-size:1.0667rem;line-height:1.2;text-shadow:0 0 3px #0a1a2e,0 0 2px #0a1a2e}
 .kSize{position:absolute;right:0;bottom:0;background:#0a1a2ee6;color:#fff;font-size:.8667rem;font-weight:800;line-height:1.3;padding:0 5px;border-radius:7px 0 9px 0}
 .kText{display:flex;flex-direction:column;gap:1px;min-width:0;width:100%;flex:1}.kText b{font-size:1rem;line-height:1.22;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.kNum,.kDiff,.kState{font-size:.8667rem;line-height:1.35;color:#dcebf5;font-variant-numeric:tabular-nums}.kDiff:empty{display:none}.kDiff span{display:inline-block;margin:0 3px}#sheetBody .kGrid.shop.rod .kPic img,#sheetBody .kGrid.shop.reel .kPic img{height:66px}.kState{color:#8ff3e2;font-weight:800}.out .kState,.off .kState{color:#ffc0b8}
+.kNum,.kDiff,.kState{font-size:.8667rem;line-height:1.35;color:#dcebf5;font-variant-numeric:tabular-nums}.kDiff:empty{display:none}.kDiff span{display:inline-block;margin:0 3px}.kState{color:#8ff3e2;font-weight:800}.out .kState,.off .kState{color:#ffc0b8}
 .kRec{background:#ffe08a;color:#3b2600;font-size:.8667rem;font-weight:800;padding:0 5px;border-radius:6px;vertical-align:1px}
 .kTag{display:block;width:100%;font-size:1rem;font-weight:800;line-height:1.25;padding:5px 4px;border-radius:9px;text-align:center;font-variant-numeric:tabular-nums}.kTag small{display:block;font-size:.8667rem;color:#ffb3aa;font-weight:700}
 .kTag.buy{background:#ffb82e;color:#2b1a00}.kTag.poor{background:#0b2038;color:#dcebf5}.kTag.wear{background:#20c9ac;color:#06231f}.kTag.own{background:#0b2038;color:#8ff3e2;border:1px solid #20c9ac}
-.kGrid.line .kItem{flex-direction:row;text-align:left;gap:10px;padding:4px 8px 4px 4px;min-height:68px}.kGrid.line .kPic{width:66px;flex:none}#sheetBody .kGrid.line .kPic img{height:58px}.kGrid.line .kTag{width:auto;min-width:5.4em;flex:none;padding-inline:8px}.kGrid.line .kDiff span{margin:0 6px 0 0}.kGrid.line .kState{flex:none}
-#sheetBody .kGrid.bait .kPic img{height:58px}.kGrid.bait .kText b{font-size:.9333rem}.kGrid.shop.bait .kTag{font-size:.9333rem}
-#sheet.kBig .kGrid{grid-template-columns:repeat(2,minmax(0,1fr))!important}#sheet.kBig .kGrid.line,#sheet.kHuge .kGrid{grid-template-columns:minmax(0,1fr)!important}
-#sheet.kBig .kNow{flex-wrap:wrap}#sheet.kBig .kNow span:not(.tier){flex-basis:100%;order:3;white-space:normal}#sheet.kBig .kNow b,#sheet.kBig .kPlace span{white-space:normal}#sheet.kHuge .kGrid.line .kItem{flex-direction:column;text-align:center}#sheet.kHuge .kKinds{position:static;grid-template-columns:repeat(3,minmax(0,1fr))}#sheet.kHuge .kKinds button{min-height:80px}
+.kGrid.list .kItem{flex-direction:row;align-items:center;text-align:left;gap:9px;padding:3px 7px 3px 3px;min-height:64px}.kGrid.list .kPic{width:62px;flex:none}#sheetBody .kGrid.list .kPic img{height:56px}
+.kName{display:flex;align-items:baseline;flex-wrap:wrap;gap:0 3px;line-height:1.22}.kName>span{font-size:.9333rem;color:#dcebf5}.kGrid.list .kDiff{overflow-wrap:anywhere}.kGrid.list .kDiff span{margin:0}.simple .kDiff,.simple .kSub{display:none}
+.kGrid.list .kTag{width:6.6rem;flex:none;padding-inline:2px}#sheet:not(.kBig) .kGrid.list .kTag small{white-space:nowrap}#sheet:not(.kBig) .kGrid.shop.bait .kDiff{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.kTag.buy small{color:#4a2f00}.kTag.own small{color:#c9fff4}.kMore{flex:none;font-size:.8667rem;color:#9ff0e2;padding:0 6px}.kGrid.list:not(.shop) .kTag{width:auto;padding-inline:9px;font-size:.9333rem}
+#sheetBody .kGrid.bait .kPic img{height:58px}.kGrid.bait .kText b{font-size:.9333rem}
+#sheet.kBig .kGrid.bait.gear{grid-template-columns:repeat(2,minmax(0,1fr))}#sheet.kHuge .kGrid.gear{grid-template-columns:minmax(0,1fr)!important}
+#sheet.kBig .kNow{flex-wrap:wrap}#sheet.kBig .kNow span:not(.tier){flex-basis:100%;order:3;white-space:normal}#sheet.kBig .kNow b,#sheet.kBig .kPlace span{white-space:normal}#sheet.kHuge .kGrid.list .kItem{flex-direction:column;text-align:center}#sheet.kHuge .kName{justify-content:center}#sheet.kBig .kWear,#sheet.kBig .kSet>button:first-child,#sheet.kBig .kChips{flex-wrap:wrap}#sheet.kBig .kWear .kNow{flex-basis:100%}#sheet.kBig .kSet b{flex-basis:auto;white-space:normal}#sheet.kHuge .kSet{flex-wrap:wrap}#sheet.kHuge .kKinds.sub img{display:none}#sheet.kBig .kOff{flex-wrap:wrap}#sheet.kHuge .kGoBag{padding:4px}#sheet.kHuge #kMeta .kPlace span{display:none}#sheet.kHuge .kGrid.list .kPic{width:112px}#sheet.kHuge .kHero{height:190px}#sheet.kHuge .kKinds:not(.sub){position:static;grid-template-columns:repeat(3,minmax(0,1fr))}#sheet.kHuge .kKinds button{min-height:80px}
 #sheet.kBig .kTools .kSel{flex-basis:100%}#sheet.kBig #kDrawer .kTable>div{grid-template-columns:1fr 1fr}#sheet.kBig #kDrawer .kTable>div>span,#sheet.kBig #kDrawer .kTable em{grid-column:1/-1;text-align:left}#sheet.kHuge .kFaces{grid-template-columns:minmax(0,1fr)}
 .kProbe{position:absolute;visibility:hidden;font-size:1.0667rem;line-height:1}
+/* 메인 화면의 준비 요약. 파이팅 중에는 숨깁니다. */
+#prepBtn{position:absolute;right:8px;top:54px;width:44px;height:44px;border-radius:14px;background:#0b2038c9;border:1px solid #ddd8;box-shadow:0 2px 0 #09192a85;z-index:2}#prepBtn[aria-expanded=true]{border-color:#20c9ac;background:#17465a}.manual #prepBtn{top:10px}
+#prep{position:absolute;left:8px;right:8px;top:104px;z-index:2;display:grid;grid-template-columns:1fr 1fr;gap:0 10px;padding:6px 10px;background:#0b2038ed;border:1px solid #6f90ab;border-radius:14px;max-height:calc(100% - 112px);overflow:auto}.manual #prep{top:60px}
+#prep h3{font-size:.8667rem;color:#9ff0e2;line-height:1.6}#prep section{min-width:0}#prep section>div,#prep button{width:100%;min-height:44px;display:flex;justify-content:flex-start;align-items:center;gap:6px;text-align:left;border-top:1px solid #2c4a68;border-radius:0;font-size:.9333rem}#prep small{flex:none}#prep b{flex:1;min-width:0;text-align:right;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fighting #prep,.fighting #prepBtn{display:none}#app.prepOpen #voyage{top:auto;bottom:54px}@media(max-height:495px){#prepBtn,#prep{display:none}}
+.identity .meter{flex:1 0 40%;width:auto}.toInfo{font-size:10.5px;color:#9ff0e2;font-weight:700;white-space:nowrap}
 #kShade{position:absolute;inset:0;background:#030a14b8;z-index:3}
 #kDrawer{position:absolute;left:0;right:0;bottom:var(--kb,0px);max-height:calc(100% - 50px - var(--kb,0px));display:flex;flex-direction:column;background:#163653;border-top:2px solid #6f90ab;border-radius:20px 20px 0 0;z-index:4;box-shadow:0 -8px 30px #0008}
 @media (prefers-reduced-motion:no-preference){#kDrawer{animation:kRise .16s ease-out}}@keyframes kRise{from{transform:translateY(24px);opacity:.4}}
@@ -246,6 +268,7 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 .kFull{background:linear-gradient(#5f87a6,#294d6b);border-radius:11px;padding:3px 6px}.kFull img{display:block;width:100%;height:auto}
 .kTable{border-radius:11px;background:#0b2038;padding:2px 11px}.kTable>div{display:grid;grid-template-columns:minmax(0,1.15fr) minmax(0,1.05fr) minmax(0,1.05fr) minmax(0,1.15fr);gap:0 5px;align-items:center;padding:7px 0;font-variant-numeric:tabular-nums}.kTable>div+div{border-top:1px solid #2c4a68}
 .kTable>div>span{font-size:.8667rem;line-height:1.3;color:#c3d6e6;word-break:keep-all}.kTable b{font-size:1rem;text-align:right;color:#fff;font-weight:800;white-space:nowrap}.kTable:not(.one) b:nth-child(2):not(:last-child){color:#c3d6e6;font-weight:600}.kTable em{text-align:right;white-space:nowrap;letter-spacing:-.5px;font-size:.8667rem;font-weight:700;line-height:1.3;color:inherit}.kTable.one>div{grid-template-columns:1fr 1fr}
+@media(max-width:350px){.kPre{display:none}.kGrid.list .kTag{width:5.8rem}#sheet .kGrid.list .kTag small{white-space:normal!important}}
 @media(max-width:350px){.kTable:not(.one)>div{grid-template-columns:repeat(3,minmax(0,1fr));gap:2px 5px}.kTable:not(.one)>div>span{grid-column:1/-1}}
 #sheet.kHuge .kNone{width:auto;height:auto;white-space:nowrap}
 .kLine{font-size:.9333rem;line-height:1.5}.kBody .note{font-size:.8667rem;line-height:1.5}
@@ -260,9 +283,9 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 <body>
 <div id="app">
  <header id="hud">
-  <button class="profile" data-act="profile"><div id="portrait"></div><div class="identity"><b id="nickname"></b><span id="level"></span><div class="meter"><div id="xp"></div></div></div></button>
+  <button class="profile" data-act="profile" aria-label="내 정보"><div id="portrait"></div><div class="identity"><b id="nickname"></b><span id="level"></span><div class="meter"><div id="xp"></div></div><span class="toInfo">내 정보 ›</span></div></button>
   <div class="brand">물빛 낚시 <small>강과 바다</small></div>
-  <div class="buttons"><button data-act="shop" class="money"><i data-i="coin"></i><b id="gold"></b></button><button id="sound" aria-label="소리 켜기·끄기" data-act="sound"></button><button aria-label="설정" data-act="profile"><i data-i="settings"></i></button></div>
+  <div class="buttons"><button data-act="shop" class="money"><i data-i="coin"></i><b id="gold"></b></button><button id="sound" aria-label="소리 켜기·끄기" data-act="sound"></button><button aria-label="설정" data-act="settings"><i data-i="settings"></i></button></div>
  </header>
  <main>
   <section id="field">
@@ -270,6 +293,7 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
    <div id="loc"><button class="place" data-act="places"><i data-i="pin"></i><span id="place"></span><b>›</b></button><div id="sky"></div></div>
    
    <button id="help" data-act="help" aria-label="낚시 도움말">?</button>
+   <button id="prepBtn" data-act="prep" aria-controls="prep"><i data-i="fish"></i></button><div id="prep" hidden></div>
    <div id="voyage" hidden></div>
    <div id="trophy"></div>
    <div id="fight"><div class="flex"><strong id="target"></strong><span id="hpText"></span></div><div class="meter"><div id="hp"></div></div><div class="flex"><b>줄 텐션</b><span id="advice"></span></div><div class="tension"><div id="safe"></div><i id="pointer"></i></div><div class="flex legend"><span>느슨함</span><span>적정</span><span>위험</span></div></div>
@@ -279,7 +303,7 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
    <div id="rig">
     <button data-act="gear" id="rigBtn"></button><button data-act="gear" id="baitBtn"></button>
    </div>
-   <div id="controls"><button data-act="gear" aria-label="태클박스" id="shortcut"><i data-i="settings"></i></button>
+   <div id="controls"><button data-act="gear" aria-label="가방" id="shortcut"><i data-i="settings"></i></button>
     <button id="mode" data-act="mode" class="goldBtn" aria-label="수동낚시로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6M4 13a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg><span id="modeLabel">수동낚시</span></button>
     <button class="goldBtn" id="action" hidden></button>
    </div>
@@ -289,7 +313,8 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
  <nav id="nav"></nav>
  <div id="notice" role="status"></div>
  <div id="veil" hidden><section id="sheet" role="dialog" aria-modal="true" aria-labelledby="title">
- <div class="sheetHead"><button data-act="back" aria-label="이전" id="back">‹</button><h2 id="title"></h2><div id="kTabs" role="tablist" aria-label="태클박스와 상점" hidden></div><button data-act="help" aria-label="도움말" id="sheetHelp" hidden>?</button><button data-act="close" aria-label="닫기">×</button></div>
+ <div class="sheetHead"><button data-act="back" aria-label="이전" id="back">‹</button><h2 id="title"></h2><div id="kMeta"></div><button data-act="close" aria-label="닫기">×</button></div>
+ <div id="kBar" hidden></div>
  <div id="sheetBody"></div></section></div>
 </div>
 <input type="file" id="restore" accept=".json,application/json" hidden>
@@ -1139,8 +1164,8 @@ function paint(){
 }
 function renderRig(){
  function item(k,title,n){return toolPhoto(k,rig(k))+'<span><b>'+title+'</b><small>'+n+'</small></span><i>›</i>'}
- $('rigBtn').innerHTML=item('rod','태클박스',DB.gen[S.genre]+' · '+rig('rod').n);
- $('baitBtn').innerHTML=item('bait',rig('bait').n,stock()?'남은 수량 '+fmt(stock())+'개':'<em class="kDown">소진 · 눌러서 보충</em>')
+ $('rigBtn').innerHTML=item('rod','장비',DB.gen[S.genre]+' · '+rig('rod').n);
+ $('baitBtn').innerHTML=item('bait',rig('bait').n,stock()?'남은 수량 '+fmt(stock())+'개':'<em class="kDown">소진 · 눌러서 보충</em>');renderPrep()
 }
 function catchRow(f,mode){
  const s=species(f.id);
@@ -1149,10 +1174,10 @@ function catchRow(f,mode){
  return '<div class="row">'+t+(mode==='bag'?btn('수조','moveFish',f.key)+(f.lock?'<small>잠금</small>':btn(fmt(f.price)+'원<br>판매','sell',f.key,'goldBtn')):btn('쿨러로','toBag',f.key))+'</div>'
 }
 let page='',arg='',stack=[],region='I',book='I',qPlace='',qBook='',haveOnly=false,portraitChoice='f',pending=null,returnFocus;
-const titles={gear:'태클박스',places:'국내 낚시 포인트',bag:'내 쿨러',dex:'물고기 도감',shop:'낚시 상점',tank:'내 수조',detail:'어종 정보',profile:'내 정보와 설정',odds:'입질 확률',help:'낚시 안내',cancel:'진행 중인 낚시',restore:'백업 불러오기',bulk:'판매 확인'};
+const titles={gear:'가방',record:'기록',settings:'설정',places:'국내 낚시 포인트',bag:'내 쿨러',dex:'물고기 도감',shop:'상점',tank:'내 수조',detail:'어종 정보',profile:'내 정보',odds:'입질 확률',help:'낚시 안내',cancel:'진행 중인 낚시',restore:'백업 불러오기',bulk:'판매 확인'};
 function show(name,val='',back=false){
  if(!paused){
-  returnFocus=document.activeElement;stack=[];gearTab='rod';kBrowse='';region='A';book=isFresh()?'I':'sea';qPlace='';qBook='';haveOnly=false
+  returnFocus=document.activeElement;stack=[];infoGenre=false;gearTab='rod';kBrowse='';region='A';book=isFresh()?'I':'sea';qPlace='';qBook='';haveOnly=false
  }else if(!back)stack.push([page,arg,B.scrollTop]);
  kClose(false);
  if(name==='places'&&!back)mapOnly=val[0]==='@'?val.slice(1):'';
@@ -1162,7 +1187,7 @@ function show(name,val='',back=false){
  paused=true;setPressed(false);page=name;arg=val;
  if(name==='profile'&&!back){portraitChoice=S.gender;wardrobeChoice=S.costume}
  if((name==='shop'||name==='gear')&&!back&&KINDS[val])gearTab=val;
- $('sheetHelp').hidden=name!=='gear';$('veil').hidden=false;$('back').style.visibility=stack.length?'visible':'hidden';$('title').textContent=titles[name];refresh(false,focus);$('sheet').querySelector('[data-act=close]').focus({preventScroll:true})
+ $('veil').hidden=false;$('back').style.visibility=stack.length?'visible':'hidden';$('title').textContent=titles[name];refresh(false,focus);$('sheet').querySelector('[data-act=close]').focus({preventScroll:true})
 }
 function closeSheet(){
  kClose(false);paused=false;pending=null;page='';stack=[];$('veil').hidden=true;B.replaceChildren();paint();returnFocus?.focus?.({preventScroll:true})
@@ -1174,7 +1199,7 @@ function goBack(){
 }
 function refresh(keep=true,focus=false){
  let pos=keep?B.scrollTop:0;
- let render={places:placesView,gear:kitView,shop:kitView,profile:profileView,odds:oddsView,bag:bagView,dex:dexView,detail:detailView,help:helpView,tank:tankView};
+ let render={places:placesView,gear:kitView,shop:shopView,profile:profileView,record:recordView,settings:settingsView,odds:oddsView,bag:bagView,dex:dexView,detail:detailView,help:helpView,tank:tankView};
  if(render[page])B.innerHTML=render[page]();
  else if(page==='restore'){
  B.innerHTML='<p>'+escapeText(pending.nick)+' · Lv.'+pending.lv+' · '+pointName(pending.pt)+' · '+fmt(pending.gold)+'원</p><p>이 기기의 국내판 진행 상황을 백업 내용으로 교체합니다.</p>'+btn('불러오기','replace','','goldBtn wide')
@@ -1225,7 +1250,7 @@ function waitText(){let t=Math.ceil(moveWait()/1000);return ((t>=60?Math.floor(t
 function reelSize(r,g){return r.sizes[g]||Object.values(r.sizes)[0]}
 function oddsView(){
  const o=odds(),max=o[0]?.p||1;
- return caption(point().n,DB.gen[S.genre]+' · '+rig('bait').n)+'<p class="note">'+month()+'월 · '+slots[slot()]+' · '+temperature(point())+'°C · 지금 던졌을 때 입질할 어종별 비중입니다. 챔질이나 파이팅에 실패하면 잡지 못할 수 있어요.</p><div>'+o.map(({f,p})=>'<div class="odds">'+btn(f.name,'detail',f.i,'')+'<i style="width:'+100*p/max+'%;background:'+colors[f.rar]+'"></i><b>'+(p<.01?'&lt;0.01':p.toFixed(2))+'%</b></div>').join('')+'</div>'+btn('태클박스 열기','gear','','btn wide')
+ return caption(point().n,DB.gen[S.genre]+' · '+rig('bait').n)+'<p class="note">'+month()+'월 · '+slots[slot()]+' · '+temperature(point())+'°C · 지금 던졌을 때 입질할 어종별 비중입니다. 챔질이나 파이팅에 실패하면 잡지 못할 수 있어요.</p><div>'+o.map(({f,p})=>'<div class="odds">'+btn(f.name,'detail',f.i,'')+'<i style="width:'+100*p/max+'%;background:'+colors[f.rar]+'"></i><b>'+(p<.01?'&lt;0.01':p.toFixed(2))+'%</b></div>').join('')+'</div>'+(o.length?'':empty('지금 이 조건에서 입질할 어종이 없어요.','fish'))+btn('가방 열기','gear','','btn wide')
 }
 function bagView(){
  return caption('보관 '+S.bag.length+' / '+cool().c+'마리',cool().n)+(S.bag.length?'<div class="actRow">'+btn('수조 보기','tank')+btn('일괄 판매 · '+fmt(S.bag.reduce((v,f)=>v+(f.lock?0:f.price),0))+'원','bulk','','goldBtn')+'</div><div>'+S.bag.slice().reverse().map(f=>catchRow(f,'bag')).join('')+'</div>':empty('아직 잡은 물고기가 없어요.<br>잡은 물고기는 자동으로 등록돼요.'))+btn('쿨러 업그레이드','shop','cool','btn wide')
@@ -1263,15 +1288,12 @@ function drawTank(){
  }draw(0)
 }
 const setting=(k,title,note,on)=>'<button class="setRow" role="switch" aria-checked="'+!!on+'" data-act="'+k+'"><span>'+title+'<small>'+note+'</small></span><i class="knob"></i></button>';
-function profileView(){
- return caption('낚시꾼 정보','Lv.'+S.lv+' · '+S.xp+' / '+need()+' XP')+
- '<div class="row"><div class="face">'+portrait(S.gender,0)+'</div><div class="grow"><b>'+escapeText(S.nick)+'</b><small>'+(S.gender==='m'?'남자':'여자')+' · 기본 옷차림 (반팔 티셔츠, 청바지)</small></div></div>'+
- '<p class="note">게임 아이디와 성별은 가입할 때 정해져요. 코스튬은 나중에 추가될 예정이에요.</p>'+
- '<div class="note">던진 횟수 '+fmt(S.cast)+'회 · 낚은 물고기 '+fmt(S.count)+'마리 · 실패 '+fmt(S.miss)+'회</div>'+
+function settingsView(){
+ return '<p class="note">게임 아이디와 성별은 가입할 때 정해져요. 코스튬은 나중에 추가될 예정이에요.</p>'+
  caption('환경 설정')+'<div>'+setting('sound','소리','파도·비·릴 드랙 소리와 효과음',S.sound)+setting('vib','진동','수동낚시에서 릴을 감을 때 진동'+(canVibrate()?'':' (이 기기나 브라우저는 진동을 지원하지 않아요)'),S.vib)+'</div>'+btn('낚시 방법과 조작','help','','btn wide')+
  '<hr>'+caption('계정',escapeText(window.MULBIT_USER?.email||''))+'<p class="note">진행 상황은 계정에 자동으로 저장돼요. 어느 기기에서 로그인해도 이어서 할 수 있어요.</p>'+btn('로그아웃','signOut','','btn wide')
 }
-function helpView(){return '<h3>자동낚시</h3><p>게임을 열면 저절로 던집니다. 입질이 오면 바로 건져 올리고, 성공한 뒤에 어종이 공개돼요. 쿨러가 차거나 미끼가 없으면 멈춥니다. 메뉴를 열거나 다른 탭으로 이동하면 잠시 쉬어요.</p><h3>수동낚시</h3><p>아래 수동낚시 버튼을 누르면 바로 전환됩니다. 파이팅 중 자동낚시로 바꾸면 자동으로 건져요. 두 모드에서 모두 자동으로 캐스팅해요. 찌낚시와 민물 대낚시는 찌가 잠길 때, 그 외에는 초릿대가 떨릴 때 느낌표를 보고 4.2초 안에 챔질하세요. 일찍 누르거나 놓치면 미끼 1개를 잃어요.</p><h3>파이팅</h3><p>버튼을 눌러 당기고 손을 떼서 풀어 주세요. 텐션을 초록 구간에 맞추면 체력이 줄어요. 물고기 1g당 체력은 1이고 제한시간은 없어요. 98% 이상으로 1.2초 넘게 당기면 줄이 끊어집니다. PC에서는 스페이스바로도 조작할 수 있어요.</p><h3>장비와 보관</h3><p>로드와 릴의 등급은 '+tierList()+' 순서예요. 태클박스와 상점에서는 다른 낚시법의 장비도 둘러볼 수 있고, 사거나 장착하기 전에는 아무것도 바뀌지 않아요. 원투는 바다와 민물에서 같은 장비를 씁니다. 기본 미끼가 소진되면 상점에서 무료 보충하세요. 입질 전 장비나 장소를 바꾸면 미끼를 돌려받습니다. 어름치는 관찰한 뒤 자동 방류해요.</p><h3>물가의 사계절</h3><p>시간과 계절은 실제 한국 시간을 따라요. 날씨도 기상청 자료로 한 시간마다 바뀌어 맑음, 흐림, 비, 눈이 그대로 나타납니다.</p><h3>소리와 진동</h3><p>내 정보와 설정에서 소리와 진동을 켜고 끌 수 있어요. 진동은 수동낚시에서 릴을 감을 때 울리고, 진동을 지원하는 기기에서만 됩니다.</p>'+btn('확인','back','','goldBtn wide')}
+function helpView(){return '<h3>자동낚시</h3><p>게임을 열면 저절로 던집니다. 입질이 오면 바로 건져 올리고, 성공한 뒤에 어종이 공개돼요. 쿨러가 차거나 미끼가 없으면 멈춥니다. 메뉴를 열거나 다른 탭으로 이동하면 잠시 쉬어요.</p><h3>수동낚시</h3><p>아래 수동낚시 버튼을 누르면 바로 전환됩니다. 파이팅 중 자동낚시로 바꾸면 자동으로 건져요. 두 모드에서 모두 자동으로 캐스팅해요. 찌낚시와 민물 대낚시는 찌가 잠길 때, 그 외에는 초릿대가 떨릴 때 느낌표를 보고 4.2초 안에 챔질하세요. 일찍 누르거나 놓치면 미끼 1개를 잃어요.</p><h3>파이팅</h3><p>버튼을 눌러 당기고 손을 떼서 풀어 주세요. 텐션을 초록 구간에 맞추면 체력이 줄어요. 물고기 1g당 체력은 1이고 제한시간은 없어요. 98% 이상으로 1.2초 넘게 당기면 줄이 끊어집니다. PC에서는 스페이스바로도 조작할 수 있어요.</p><h3>장비와 보관</h3><p>로드와 릴의 등급은 '+tierList()+' 순서예요. 가방과 상점에서는 다른 낚시법의 장비도 둘러볼 수 있고, 사거나 장착하기 전에는 아무것도 바뀌지 않아요. 원투는 바다와 민물에서 같은 장비를 씁니다. 기본 미끼가 소진되면 상점에서 무료 보충하세요. 입질 전 장비나 장소를 바꾸면 미끼를 돌려받습니다. 어름치는 관찰한 뒤 자동 방류해요.</p><h3>물가의 사계절</h3><p>시간과 계절은 실제 한국 시간을 따라요. 날씨도 기상청 자료로 한 시간마다 바뀌어 맑음, 흐림, 비, 눈이 그대로 나타납니다.</p><h3>소리와 진동</h3><p>설정에서 소리와 진동을 켜고 끌 수 있어요. 진동은 수동낚시에서 릴을 감을 때 울리고, 진동을 지원하는 기기에서만 됩니다.</p>'+btn('확인','back','','goldBtn wide')}
 function ready(){return !['cast','wait','bite','fight','haul'].includes(phase)}
 function lock(){return !withdraw()}
 function moveItem(k,key){
@@ -1320,12 +1342,12 @@ $('app').addEventListener('click',e=>{
  let k=b.dataset.act,v=b.dataset.val;
  if(gearAct(k,v))return;
  if(k==='gear'&&v==='bait'&&!stock())k='shop'; // 미끼가 떨어졌으면 바로 보충 화면으로
- if(['bag','tank','dex','profile','shop','odds','trip','places','detail','bulk','help','gear'].includes(k)){show(k,v);return}
+ if(['bag','tank','dex','profile','settings','shop','odds','trip','places','detail','bulk','help','gear'].includes(k)){show(k,v);return}
  if(k==='mode')chooseMode();
 
  else if(k==='costume'){wardrobeChoice=+v;$('dress').innerHTML=dressView()}
- else if(k==='sound'){S.sound=!S.sound;save();wakeSound();tone();$('sound').innerHTML=icon(S.sound?'sound':'mute');if(page==='profile')refresh();tell(S.sound?'소리 켜짐':'소리 꺼짐')}
- else if(k==='vib'){S.vib=!S.vib;save();if(S.vib&&canVibrate())navigator.vibrate(60);if(page==='profile')refresh();tell(S.vib?'진동 켜짐':'진동 꺼짐')}
+ else if(k==='sound'){S.sound=!S.sound;save();wakeSound();tone();$('sound').innerHTML=icon(S.sound?'sound':'mute');if(page==='settings')refresh();tell(S.sound?'소리 켜짐':'소리 꺼짐')}
+ else if(k==='vib'){S.vib=!S.vib;save();if(S.vib&&canVibrate())navigator.vibrate(60);if(page==='settings')refresh();tell(S.vib?'진동 켜짐':'진동 꺼짐')}
  else if(k==='fish'){show('odds')}
  else if(k==='close')closeSheet();
  else if(k==='back')goBack();

@@ -1,4 +1,4 @@
-// 태클박스·상점 개편 검수: node --test tests/gear.test.mjs
+// 가방·상점 개편 검수: node --test tests/gear.test.mjs
 // Playwright(Chromium)가 필요합니다. 모의 계정만 쓰고 실제 Supabase에는 접속하지 않습니다.
 import test, { before, after } from 'node:test';
 import assert from 'node:assert/strict';
@@ -16,6 +16,9 @@ async function game(opts, run) {
 }
 const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
 const act = async (p, name, val) => { await p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click(); };
+// 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 낚시법은 줄·쿨러가 아닌 탭에서 고릅니다.
+const kindTab = async (p, kind) => { if (await p.locator('.kGroups').count() && kind !== 'bait' && kind !== 'cool' && !await p.locator('.kKinds').count()) await act(p, 'kGroup'); return p.locator('[data-act=kKind][data-val=' + kind + ']'); };
+const genre = async (p, key) => { if (!await p.locator('#sheetBody [data-k=genre]').count()) await (await kindTab(p, 'rod')).click(); await p.selectOption('#sheetBody [data-k=genre]', key); };
 const calm = p => p.waitForTimeout(470); // 연타 방지 시간
 const TIER = ['T1 베이직', 'T2 스탠다드', 'T3 어드밴스', 'T4 프로', 'T5 엘리트'];
 
@@ -77,10 +80,10 @@ test('미리보기: 9개 장르(원투는 양 수역)와 모든 종류를 둘러
   for (const page of ['gear', 'shop']) {
     await act(p, 'kMode', page);
     for (const key of keys) {
-      await p.selectOption('[data-k=genre]', key);
+      await genre(p, key);
       assert.equal(await p.locator('.kPeek').count(), key === 'D' ? 0 : 1);
       for (const kind of ['rod', 'reel', 'line', 'bait', 'cool']) {
-        const tab = p.locator('[data-act=kKind][data-val=' + kind + ']');
+        const tab = await kindTab(p, kind);
         if (await tab.isDisabled()) { assert.equal(key + kind, 'Dreel'); continue; }
         await tab.click(); if (page === 'shop') counts[key + kind] = await p.locator('.kItem').count();
         await p.locator('.kItem').last().click(); assert.ok(await p.locator('#kDrawer').isVisible()); await p.keyboard.press('Escape'); assert.equal(await p.locator('#kDrawer').count(), 0);
