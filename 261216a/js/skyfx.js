@@ -4,25 +4,26 @@ const skyKnown = p => { const w = wx(p.id); return !!(w && SKY_NAME[w.sky] && !(
 const skyOf = p => skyKnown(p) ? wx(p.id).sky : 'clear';
 const skyLabel = p => skyKnown(p) ? (skyOf(p) === 'clear' && slot() === 'n' ? '🌙' : SKY_ICON[skyOf(p)]) + ' ' + SKY_NAME[skyOf(p)] : '';
 
-// The winter scenery has snowflakes painted into its sky: take them out, so that snow only falls when it snows.
-const winterPanels = {};
-function backdropPanel(seas, id) {
-  const im = backdrops[seas], pw = im.naturalWidth / 2, ph = im.naturalHeight / 4, sx = (id % 2) * pw + 3, sy = Math.floor(id / 2) * ph + 3, w = Math.floor(pw - 6), h = Math.floor(ph - 6);
-  if (seas !== 0) return [im, sx, sy, w, h];
-  if (!winterPanels[id]) {
+// Snow is only shown while it really snows. The painted winter scenery is full of snow, so it is used for snowy
+// weather (in any season); other winter days use the autumn scenery with its leaves turned to dry winter browns.
+const barePanels = {};
+// Red things that are not leaves, in panel pixels: [x0, y0, x1, y1] per backdrop.
+const KEEP_RED = { 0: [[122, 126, 640, 205], [130, 205, 640, 320], [435, 0, 500, 84]], 1: [[285, 20, 362, 320], [160, 126, 212, 162]] };
+function backdropPanel(seas, id, sky) {
+  const im = backdrops[sky === 'snow' ? 0 : seas === 0 ? 3 : seas], pw = im.naturalWidth / 2, ph = im.naturalHeight / 4, sx = (id % 2) * pw + 3, sy = Math.floor(id / 2) * ph + 3, w = Math.floor(pw - 6), h = Math.floor(ph - 6);
+  if (seas !== 0 || sky === 'snow') return [im, sx, sy, w, h];
+  if (!barePanels[id]) {
     const c = surf(w, h), a = c.getContext('2d', { willReadFrequently: true }); a.drawImage(im, sx, sy, w, h, 0, 0, w, h);
-    const rows = Math.floor(h * .5), src = a.getImageData(0, 0, w, h), s = new Uint8ClampedArray(src.data), d = src.data, R = 8;
-    for (let y = 0; y < rows; y++) for (let x = 0; x < w; x++) {
-      const k = (y * w + x) * 4; let n = 0, r = 0, g = 0, b = 0;
-      for (const [dx, dy] of [[-R, 0], [R, 0], [0, -R], [0, R], [-6, -6], [6, 6], [6, -6], [-6, 6]]) {
-        const X = x + dx, Y = y + dy; if (X < 0 || Y < 0 || X >= w || Y >= h) continue;
-        const q = (Y * w + X) * 4; if (s[q + 2] > s[q] + 75 && s[q + 2] > 150) { n++; r += s[q]; g += s[q + 1]; b += s[q + 2]; }
-      }
-      if (n >= 5 && s[k] > r / n + 14) { d[k] = r / n; d[k + 1] = g / n; d[k + 2] = b / n; }
+    const src = a.getImageData(0, 0, w, h), d = src.data, keep = KEEP_RED[id] || [];
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const k = (y * w + x) * 4, r = d[k], g = d[k + 1], b = d[k + 2], m = clamp((r - b - 34) / 60, 0, 1) * .84;
+      if (!m || keep.some(q => x >= q[0] && y >= q[1] && x < q[2] && y < q[3])) continue;
+      const l = (r * .36 + g * .52 + b * .12) * .86 + 10;
+      d[k] = r + (l * 1.1 - r) * m; d[k + 1] = g + (l * .97 - g) * m; d[k + 2] = b + (l * .78 - b) * m;
     }
-    a.putImageData(src, 0, 0); winterPanels[id] = c;
+    a.putImageData(src, 0, 0); barePanels[id] = c;
   }
-  return [winterPanels[id], 0, 0, w, h];
+  return [barePanels[id], 0, 0, w, h];
 }
 
 // Colours of the still scenery (called once by terrain()).

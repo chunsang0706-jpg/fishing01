@@ -47,7 +47,7 @@ const GRASS = [['#5f5644', '#7d6f52', '#9c8b64', '#b9a87c'], ['#3c6b3a', '#558a4
 
 function buildGround(p, seas, width, height, time, manual, sky) {
   const U = width / 390, h = height / U, kind = groundKind(p), L = groundLine(h, manual), N = groundNoise(hash(p.id));
-  const extra = 6, snowy = seas === 0 || sky === 'snow', jeju = p.sea === 'J' || p.reg === '울릉도';
+  const extra = 6, snowy = sky === 'snow', jeju = p.sea === 'J' || p.reg === '울릉도';
   const wob = kind === 'rock' ? s => (N.smooth(s / 27, 3) - .5) * 30 + (N.smooth(s / 8, 9) - .5) * 13
     : kind === 'sand' ? s => (N.smooth(s / 75, 3) - .5) * 22 + 6
     : kind === 'river' ? s => (N.smooth(s / 34, 3) - .5) * 17 + (N.smooth(s / 7, 5) - .5) * 5
