@@ -6,9 +6,12 @@ const CITIES = [['서울', 126.98, 37.57], ['인천', 126.68, 37.43], ['강릉',
 const RIVERS = [[126.45, 37.5, 126.9, 37.53, 127.3, 37.52, 127.63, 37.3, 128.05, 37, 128.64, 37.25], [127.31, 37.52, 127.45, 37.72, 127.73, 37.88, 127.85, 37.95, 127.82, 38.12], [126.7, 36.01, 127.12, 36.46, 127.5, 36.47, 127.73, 36.21], [128.94, 35.09, 128.45, 35.49, 128.4, 36.11, 128.81, 36.6], [126.45, 34.78, 126.72, 35.02, 126.85, 35.2], [127.77, 34.98, 127.49, 35.19, 127.2, 35.5]];
 const view = { x: 128, y: 35.8, k: 0, w: 1, h: 1 }; // centre in degrees, k = CSS pixels per degree of latitude
 let mapShapes = null, mapLabels = [], mapFrame = 0, mapGenre = '';
+let mapOnly = ''; // 장비 화면에서 온 경우: 이 낚시법(U, D, Wr ...)이 가능한 포인트만 보여줌
+const onlyCache = {};
+const mapFits = p => !mapOnly || (onlyCache[mapOnly] ??= new Set(DB.points.filter(q => methods(q).includes(mapOnly[0]) && (!mapOnly[1] || water(q) === mapOnly[1])).map(q => q.id))).has(p.id);
 
 const mapXY = (lon, lat) => [view.w / 2 + (lon - view.x) * MAP_KX * view.k, view.h / 2 - (lat - view.y) * view.k];
-const mapPoints = () => DB.points.filter(p => (region === 'A' || qPlace.trim() || p.sea === region) && [p.n, p.reg, p.ty, ...Object.keys(p.boost)].join(' ').includes(qPlace.trim()));
+const mapPoints = () => DB.points.filter(p => mapFits(p) && (region === 'A' || qPlace.trim() || p.sea === region) && [p.n, p.reg, p.ty, ...Object.keys(p.boost)].join(' ').includes(qPlace.trim()));
 
 function mapLimits() {
   const fit = Math.min(view.w / (7.7 * MAP_KX), view.h / 5.9);
@@ -98,7 +101,7 @@ function mapMount(focus) {
   const c = $('coasts'); if (!c) return;
   const box = c.getBoundingClientRect(); view.w = box.width; view.h = box.height;
   if (focus === 'point') { const p = byPt.get(arg); view.x = p.lon; view.y = p.lat; view.k = 300; mapLimits(); }
-  else if (focus || !view.k) mapFit(region === 'A' && !qPlace ? DB.points : mapPoints());
+  else if (focus || !view.k) mapFit(region === 'A' && !qPlace && !mapOnly ? DB.points : mapPoints());
   const at = new Map(); let moved = 0, gap = 0;
   const pos = e => { const b = c.getBoundingClientRect(); return [e.clientX - b.x, e.clientY - b.y]; };
   const pinch = () => { const [p, q] = [...at.values()]; return [Math.hypot(p[0] - q[0], p[1] - q[1]), (p[0] + q[0]) / 2, (p[1] + q[1]) / 2]; };
@@ -117,7 +120,7 @@ function mapMount(focus) {
 
 function placesView() {
   const legend = ['갯바위', '항구', '방파제', '백사장', '선상'].map(t => '<span><i style="background:' + TYPE_COLOR[t] + '"></i>' + t + '</span>').join('') + '<span><i style="background:' + TYPE_COLOR['강'] + '"></i>민물</span><span><i style="background:#ff5a48"></i>현재 위치</span>';
-  return tabs(MAP_REGIONS, 'region', region) + searchHtml('지명이나 대표 어종으로 찾기') +
+  return (mapOnly ? '<div class="kPeek"><p><b>' + kGenreName(mapOnly) + '</b> 가능한 포인트 ' + DB.points.filter(mapFits).length + '곳만 보는 중</p>' + btn('전체 보기', 'mapAll') + '</div>' : '') + tabs(MAP_REGIONS, 'region', region) + searchHtml('지명이나 대표 어종으로 찾기') +
     '<div class="mapBox"><canvas id="coasts" aria-label="국내 포인트 지도"></canvas><div class="mapBtns">' +
     ['me:내 위치:현재 위치로', 'in:+:확대', 'out:−:축소'].map(v => { const [k, t, l] = v.split(':'); return '<button data-act="mapZoom" data-val="' + k + '" aria-label="' + l + '">' + t + '</button>'; }).join('') +
     '</div></div><div class="mapLegend">' + legend + '</div><div id="pointInfo">' + pointInfo(byPt.get(arg)) + '</div>';
@@ -125,7 +128,7 @@ function placesView() {
 
 function pointInfo(p) {
   const gs = methods(p), here = p.id === S.pt, boat = p.ty === '선상', v = S.voyage, ss = DB.fish.filter(f => gs.some(g => eligible(p, f, g)));
-  if (!gs.includes(mapGenre)) mapGenre = gs.includes(S.genre) ? S.genre : gs[0];
+  if (!gs.includes(mapGenre)) mapGenre = gs.includes(mapOnly[0]) ? mapOnly[0] : gs.includes(S.genre) ? S.genre : gs[0];
   const facts = [skyLabel(p), '수온 ' + temperature(p) + '°C', weatherText(p), '누적 ' + (Number(S.points[p.id]) || 0) + '마리'].filter(Boolean).join(' · ');
   const pickers = (own = false) => label(own ? '낚시법 바꾸기' : '낚시법 선택') + '<div class="tabs">' + gs.map(g => btn(DB.gen[g], own ? 'move' : 'pickG', g, g === (own ? S.genre : mapGenre) ? 'on' : '')).join('') + '</div>';
   let act;

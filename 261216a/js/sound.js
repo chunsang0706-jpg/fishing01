@@ -78,5 +78,5 @@ function soundTick() {
     }
   }
 }
-setInterval(soundTick, 110);
+addEventListener('DOMContentLoaded', () => setInterval(soundTick, 110)); // game.html's own script must have run first
 document.addEventListener('visibilitychange', () => { if (audioCtx) document.hidden ? audioCtx.suspend() : S.sound && soundReady && audioCtx.resume(); });
