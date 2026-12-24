@@ -217,3 +217,20 @@ test('회귀: 자동·수동 낚시, 챔질, 텐션, 판매, 확률, 이동, 수
   await p.evaluate(() => { show('places'); mapSelect('yh'); }); await p.click('#moveBtn'); const s = await state(p); assert.equal(s.pt, 'yh'); assert.ok(await p.evaluate(() => valid(S)));
   await p.reload(); await p.waitForFunction(() => document.getElementById('gold').textContent); assert.equal((await state(p)).pt, 'yh');
 }));
+
+test('플레이 화면: 맑음·흐림·비·눈, 발판 7종, 자동·수동에서 오류 없이 그려짐', () => game({}, async p => {
+  await p.evaluate(() => { window.drawn = 0; const old = window.angler; window.angler = (...a) => { drawn++; return old(...a); }; });
+  for (const sky of ['clear', 'cloud', 'rain', 'snow']) for (const mode of ['auto', 'manual']) {
+    const missing = await p.evaluate(async ([sky, mode]) => {
+      if (S.mode !== mode) chooseMode();
+      const out = [], frame = () => new Promise(requestAnimationFrame);
+      for (const ty of new Set(DB.points.map(q => q.ty))) {
+        const q = DB.points.find(x => x.ty === ty); S.pt = q.id; S.genre = methods(q)[0];
+        window.MULBIT_WEATHER = { [q.id]: { point_id: q.id, sky, wind: 3, wave: .5, observed_at: new Date().toISOString() } }; dispatchEvent(new Event('mulbit:weather'));
+        await frame(); drawn = 0; await frame(); await frame(); if (!drawn || skyOf(point()) !== sky) out.push(ty);
+      }
+      return out;
+    }, [sky, mode]);
+    assert.deepEqual(missing, [], sky + ' ' + mode + ': 캐릭터가 그려져야 함'); assert.deepEqual(p.problems, [], sky + ' ' + mode);
+  }
+}));
