@@ -21,24 +21,33 @@ const kUI = (() => { try { return { ...JSON.parse(localStorage.getItem('mulbit.u
 function kSetUI(k, v) { kUI[k] = v; try { localStorage.setItem('mulbit.ui', JSON.stringify(kUI)); } catch {} }
 const kMemo = {}, kSpots = {};  // 탭별 필터·정렬과 목록 위치 (게임을 켜 둔 동안 유지)
 
-// 둘러보는 낚시법. 탐색만으로는 S를 바꾸지 않습니다.
+// 둘러보는 장르. 탐색만으로는 S를 바꾸지 않습니다. 장르 하나를 보는 화면(kAt)과 수역 전체를 보는 화면(all)이 있습니다.
+const kAt = key => ({ key, g: key[0], w: keyWater(key), cur: key === nowKey(), here: genreHere(key) });
 function kView() {
-  const now = S.genre + (S.genre === 'W' ? type() : ''), key = kBrowse && S.sets[kBrowse] ? kBrowse : now, g = key[0], w = key[1] || ('UD'.includes(g) ? 'r' : 'o');
-  return { key, g, w, cur: key === now, here: methods(point()).includes(g) && (g !== 'W' || w === type()) };
+  // 줄과 쿨러는 장르로 나누지 않으므로 전체 대신 지금 낚시 중인 세팅과 비교합니다.
+  if (isBrowse(kBrowse)) { if (S.sets[kBrowse]) return kAt(kBrowse); if (gearTab !== 'line' && gearTab !== 'cool') return { key: kBrowse, g: '', w: kBrowse[1], all: true, cur: false, here: kBrowse[1] === type() }; }
+  return kAt(nowKey());
 }
-const kGenreName = key => DB.gen[key[0]] + (key[1] ? key[1] === 'r' ? ' · 민물' : ' · 바다' : '');
-const kKeys = () => Object.keys(DB.gen).flatMap(g => g === 'W' ? ['Wr', 'Wo'] : [g]);
-const kFits = (k, a, v) => k === 'rod' ? fits(a, v.g) : k === 'reel' ? v.g !== 'D' && reelFits(a, v.g) : k === 'bait' ? a.water === v.w && a.g.includes(v.g) : true;
+const kGenreName = key => DB.gen[key[0]] + (key[1] ? ' · ' + WATERS[key[1]] : '');
+const kKeys = () => genreKeys();
+const kFits = (k, a, v) => v.all ? genreKeys(v.w).some(x => kFits(k, a, kAt(x))) : k === 'rod' ? fits(a, v.g) : k === 'reel' ? !noReel(v.g) && reelFits(a, v.g) : k === 'bait' ? a.water === v.w && a.g.includes(v.g) : true;
+// 전체 보기에서 상품 하나를 비교·장착할 장르: 지금 낚시 중인 장르, 그 상품을 쓰고 있는 장르, 맞는 첫 장르 순서
+function kAim(k, a, v) {
+  if (!v.all) return v;
+  const l = genreKeys(v.w).map(kAt).filter(x => kFits(k, a, x));
+  return l.find(x => x.cur) || l.find(x => S.sets[x.key][k] === a.id) || l[0] || kAt(genreKeys(v.w)[0]);
+}
 const kWorn = (k, v) => k === 'cool' ? cool() : get(k, S.sets[v.key][k]);
 const kStock = a => S.inv[a.id] || 0;
 const kOwned = (k, a) => k === 'bait' ? kStock(a) > 0 : S.own[k].includes(a.id);
 const kFor = (k, a) => k === 'bait' ? sign(a.g).replace('원투낚시', '원투낚시(' + (a.water === 'r' ? '민물' : '바다') + ')') : a.fit ? sign(a.fit) : '모든 낚시법';
-const kBase = () => get('bait', fresh().sets[S.genre + (S.genre === 'W' ? type() : '')].bait);
+const kBase = () => get('bait', fresh().sets[nowKey()].bait);
 const kMem = () => kMemo[page + gearTab] ??= { filter: 'fit', sort: page === 'shop' ? 'rec' : 'worn', afford: false, unowned: false, mat: '', size: '' };
 const kTile = () => page + gearTab + kView().key;
 // 줄 소재. 모노 줄은 나일론으로 묶습니다.
 const kMat = a => /PE/.test(a.n) ? 'PE' : /카본/.test(a.n) ? '카본' : '나일론';
-const kSizes = v => [...new Set(K.reel.filter(a => reelFits(a, v.g)).map(a => String(reelSize(a, v.g))))];
+const kSizeOf = (a, v) => String(reelSize(a, kAim('reel', a, v).g));
+const kSizes = v => [...new Set(K.reel.filter(a => kFits('reel', a, v)).map(a => kSizeOf(a, v)))];
 // 지금 걸려 있는 상점 조건. 목록 위에 보이는 소재·규격도 함께 셉니다.
 function kFilters(v) {
   const k = gearTab, m = kMem();
@@ -100,11 +109,11 @@ function kRank(k, a, v, w) {
   return a.p <= S.gold ? up ? down ? 1 : 0 : 3 : up && !down ? 2 : 3;
 }
 const kPower = (k, a) => k === 'rod' ? a.cap : k === 'reel' ? a.pw * 10 - a.m : k === 'line' ? a.lb : k === 'cool' ? a.c : kStock(a);
-function kList(v, w) {
-  const k = gearTab, m = kMem(), c = kFilters(v), had = a => k === 'bait' ? S.inv[a.id] != null : kOwned(k, a);
-  let l = page === 'shop' ? K[k].filter(a => kFits(k, a, v) && (!m.afford || a.p <= S.gold && (k === 'bait' || !kOwned(k, a))) && (!m.unowned || !kOwned(k, a)) && (!c.mat || kMat(a) === c.mat) && (!c.size || String(reelSize(a, v.g)) === c.size))
-    : K[k].filter(a => had(a) || a.id === w.id).filter(a => m.filter === 'all' ? true : m.filter === 'fav' ? starred(k, a.id) : m.filter === 'own' ? kStock(a) > 0 : m.filter === 'out' ? !kStock(a) : kFits(k, a, v));
-  const by = { rec: a => kRank(k, a, v, w), worn: a => a.id === w.id ? 0 : 1, price: a => a.p, tier: a => -a.tier, power: a => -kPower(k, a), name: () => 0 }[m.sort] || (() => 0);
+function kList(v) {
+  const k = gearTab, m = kMem(), c = kFilters(v), had = a => k === 'bait' ? S.inv[a.id] != null : kOwned(k, a), worn = a => kWorn(k, kAim(k, a, v)), fit = a => kFits(k, a, v), mat = a => !c.mat || kMat(a) === c.mat;
+  let l = page === 'shop' ? K[k].filter(a => fit(a) && mat(a) && (!m.afford || a.p <= S.gold && (k === 'bait' || !kOwned(k, a))) && (!m.unowned || !kOwned(k, a)) && (!c.size || kSizeOf(a, v) === c.size))
+    : K[k].filter(a => (had(a) || a.id === worn(a).id) && mat(a)).filter(a => m.filter === 'all' ? true : m.filter === 'fav' ? starred(k, a.id) : m.filter === 'own' ? kStock(a) > 0 : m.filter === 'out' ? !kStock(a) : fit(a));
+  const by = { rec: a => kRank(k, a, kAim(k, a, v), worn(a)), worn: a => a.id === worn(a).id ? 0 : 1, price: a => a.p, tier: a => -a.tier, power: a => -kPower(k, a), name: () => 0 }[m.sort] || (() => 0);
   return l.sort((a, b) => by(a) - by(b) || (m.sort === 'name' ? a.n.localeCompare(b.n, 'ko') : m.sort === 'worn' ? (b.tier ?? 0) - (a.tier ?? 0) || a.id - b.id : a.p - b.p || a.id - b.id));
 }
 
@@ -126,87 +135,92 @@ function kSay(k, a, v, w) {
   return [a.n, TIERS[a.tier] && TIERS[a.tier].code + ' ' + TIERS[a.tier].name, k === 'bait' ? '보유 ' + n + '개' : kMain(k, a, v), a.id === w.id && kOn(k), !kFits(k, a, v) && kFor(k, a) + ' 전용', starred(k, a.id) && '즐겨찾기', shop && (k === 'bait' || !kOwned(k, a)) && (k === 'bait' ? a.q + '개 ' : '') + fmt(a.p) + '원' + (a.p > S.gold ? ', ' + fmt(a.p - S.gold) + '원 부족' : '')].filter(Boolean).join(', ');
 }
 // 가방의 미끼 격자 한 칸
-function kCell(a, v, w) {
-  const k = gearTab, on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), state = !fit ? kFor(k, a) + ' 전용' : !n ? '소진' : on ? '✓ 사용 중' : '';
+function kCell(a, view) {
+  const k = gearTab, v = kAim(k, a, view), w = kWorn(k, v), on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), state = !fit ? kFor(k, a) + ' 전용' : !n ? '소진' : on ? '✓ 사용 중' : '';
   return '<button class="kItem' + (on ? ' cur' : '') + (fit ? '' : ' off') + (n ? '' : ' out') + '" data-act="kPick" data-val="' + a.id + '" aria-label="' + kSay(k, a, v, w) + '">' + kPic(k, a) + '<span class="kText"><b>' + a.n + '</b><span class="kNum">' + kMain(k, a, v) + '</span>' + (state ? '<span class="kState">' + state + '</span>' : '') + '</span></button>';
 }
 // 목록 한 줄: 그림, 모델명과 차이, 오른쪽 고정 폭 가격(상점) 또는 착용 표시(가방)
-function kRow(a, v, w, rec) {
-  const k = gearTab, shop = page === 'shop', on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), aim = Object.keys(a.tb || {}).slice(0, 3).join(', ');
-  const spec = k === 'rod' ? '힘 ' + a.cap : k === 'reel' ? '규격 ' + reelSize(a, v.g) + '<span class="kSub"> · ' + a.kind + '</span>' : k === 'bait' ? a.q + '개 묶음 · 보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '';
+function kRow(a, view, rec) {
+  const k = gearTab, v = kAim(k, a, view), w = kWorn(k, v), shop = page === 'shop', on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), aim = Object.keys(a.tb || {}).slice(0, 3).join(', ');
+  const spec = k === 'rod' ? '힘 ' + a.cap : k === 'reel' ? '규격 ' + reelSize(a, v.g) + (view.all ? '' : '<span class="kSub"> · ' + a.kind + '</span>') : k === 'bait' ? a.q + '개 묶음 · 보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '', uses = view.all ? ' · ' + genreKeys(view.w).filter(x => kFits(k, a, kAt(x))).map(genreShort).join('·') : '';
   const why = !fit ? kFor(k, a) + ' 전용' : k === 'cool' && kOwned(k, a) && !on ? kBlock(k, a, v) ? S.bag.length + (ready() ? 0 : 1) - a.c + '마리 넘쳐서 교체 불가' : '교체 가능' : '';
   const hint = k === 'bait' ? '대상어 ' + (aim || '특정 어종 없음') : kHint(k, a, v, w);
   return '<button class="kItem' + (on ? ' cur' : '') + (fit ? '' : ' off') + '" data-act="kPick" data-val="' + a.id + '" aria-label="' + kSay(k, a, v, w) + '">' + kPic(k, a) +
-    '<span class="kText"><span class="kName">' + (rec ? '<b><i class="kRec">추천</i> ' : '<b>') + a.n + '</b>' + (k === 'line' ? '<span> · ' + a.lb + ' lb</span>' : '') + '</span>' + (spec ? '<span class="kNum">' + spec + '</span>' : '') +
+    '<span class="kText"><span class="kName">' + (rec ? '<b><i class="kRec">추천</i> ' : '<b>') + a.n + '</b>' + (k === 'line' ? '<span> · ' + a.lb + ' lb</span>' : '') + '</span>' + (spec ? '<span class="kNum">' + spec + uses + '</span>' : '') +
     (k === 'cool' && on ? '<span class="meter"><span style="width:' + Math.min(100, 100 * S.bag.length / a.c) + '%"></span></span>' : '') + (hint ? '<span class="kDiff">' + hint + '</span>' : '') + (why ? '<span class="kState">' + why + '</span>' : '') + '</span>' +
     (shop ? kPrice(k, a, w) : on ? '<span class="kTag wear">✓ ' + kOn(k) + '</span>' : '<span class="kMore">비교 ›</span>') + '</button>';
 }
-function kGenreSelect(v) {
-  const here = methods(point()), now = S.genre + (S.genre === 'W' ? type() : ''), can = x => here.includes(x[0]) && (!x[1] || x[1] === type());
-  return kSelect('genre', '낚시법 둘러보기', kKeys().map(x => [x, (x === now ? '✓ ' : '') + kGenreName(x) + (x !== now && can(x) ? ' (가능)' : '')]), v.key);
-}
+// 기본 미끼가 떨어졌을 때만 무료 보충을 위에 보여줍니다.
+const kFreeBait = v => gearTab === 'bait' && v.w === type() && !kStock(kBase()) && (v.cur || v.all) ? '<div class="kPeek"><p><b>' + kBase().n + ' 소진</b><small>기본 미끼는 다 쓰면 10개를 무료로 받아요.</small></p>' + btn('무료 10개 받기', 'refill', '', 'goldBtn') + '</div>' : '';
+// 목록 아래의 안내: 둘러보기만으로는 낚시 장르가 바뀌지 않습니다.
 function kPeekView(v) {
-  const now = S.genre + (S.genre === 'W' ? type() : '');
-  let h = v.cur ? '' : '<div class="kPeek"><p><b>현재 ' + kGenreName(now) + '</b> · ' + kGenreName(v.key) + ' 둘러보는 중' + (v.here ? '' : '<small>' + point().n + '에서는 할 수 없는 낚시법이에요.</small>') + '</p>' + (v.here ? btn('이 낚시법으로 변경', 'kUse', v.key, 'btn') : btn('가능한 포인트 보기', 'places', '@' + v.key, 'btn')) + '</div>';
-  // 기본 미끼가 떨어졌을 때만 무료 보충을 위에 보여줍니다.
-  if (gearTab === 'bait' && v.cur && !kStock(kBase())) h += '<div class="kPeek"><p><b>' + kBase().n + ' 소진</b><small>기본 미끼는 다 쓰면 10개를 무료로 받아요.</small></p>' + btn('무료 10개 받기', 'refill', '', 'goldBtn') + '</div>';
-  return h;
+  if (v.cur) return '';
+  return '<div class="kPeek"><p><b>지금은 ' + genreFull(nowKey()) + ' 중</b><small>' + (v.all ? WATERS[v.w] + ' 전체' : genreFull(v.key)) + ' 둘러보기는 낚시에 영향이 없어요.' + (v.here ? '' : ' ' + point().n + '에서는 할 수 없어요.') + '</small></p>' + (v.all ? '' : v.here ? btn('이 낚시법으로 변경', 'kUse', v.key, 'btn') : btn('가능한 포인트 보기', 'places', '@' + v.key, 'btn')) + '</div>';
 }
+// 릴이 필요 없는 장르에서 릴 탭을 열었을 때
+const kReelOff = v => gearTab === 'reel' && !v.all && noReel(v.g);
+const kNoReelView = v => '<div class="empty kNoReel">' + genreIcon(v.key) + '<b>' + genreFull(v.key) + '는 릴이 필요 없어요.</b>줄을 낚싯대 끝에 바로 묶어 쓰는 낚시예요.</div>' + btn('릴을 쓰는 ' + WATERS[v.w] + ' 장비 보기', 'kGenreTab', '*' + v.w, 'btn wide');
+const kChips = (name, act, list, now) => '<div class="kChips" role="group" aria-label="' + name + '">' + list.map(([x, t]) => '<button aria-pressed="' + (x === now) + '" class="' + (x === now ? 'on' : '') + '" data-act="' + act + '" data-val="' + x + '">' + t + '</button>').join('') + '</div>';
+const kMats = now => kChips('소재', 'kMat', [['', '전체'], ['PE', 'PE'], ['카본', '카본'], ['나일론', '나일론']], now);
 const kSortNames = { rod: '힘순', reel: '제어순', line: '강도순', bait: '보유순', cool: '보관량순' };
 function kSorts() {
   const k = gearTab, tier = k === 'rod' || k === 'reel' ? [['tier', '등급순']] : [];
   return [...(page === 'shop' ? [['rec', '추천순'], ['price', '가격순']] : [['worn', '착용 우선']]), ...tier, ['power', kSortNames[k]], ['name', '이름순']];
 }
-function kTabFix(v) { if (!KINDS[gearTab] || gearTab === 'reel' && v.g === 'D') gearTab = 'rod'; }
-const kNoReel = ' disabled aria-label="릴, 민물 대낚시는 릴을 쓰지 않아요"';
 
 // ---- 가방 ----
 function kitView() {
-  const v = kView(); kTabFix(v);
-  const k = gearTab, w = kWorn(k, v), m = kMem(), l = kList(v, w);
-  let h = '<div class="kTop">' + kGenreSelect(v) + '<button class="kPlace" data-act="odds" aria-label="' + point().n + ', 보유 ' + fmt(S.gold) + '원, 입질 확률 보기"><span>' + point().n + ' · 확률 ›</span><b>' + fmt(S.gold) + '원</b></button></div>' + kPeekView(v);
-  h += '<div class="kKinds" role="tablist" aria-label="장비 종류">' + Object.entries(KINDS).map(([j, t]) => {
-    const off = j === 'reel' && v.g === 'D', a = kWorn(j, v), n = j === 'bait' ? kStock(a) : null;
-    return '<button role="tab" aria-selected="' + (j === k) + '" class="' + (j === k ? 'on' : '') + '" data-act="kKind" data-val="' + j + '"' + (off ? kNoReel : '') + '>' + (off ? '<span class="kNone">없음</span>' : kImg(j, a)) + '<span>' + t + '</span>' + (n === 0 ? '<sup>소진</sup>' : '') + '</button>';
+  if (!KINDS[gearTab]) gearTab = 'rod';
+  const v = kView(), k = gearTab, off = kReelOff(v), m = kMem(), l = off ? [] : kList(v), face = v.all ? kAt(type() === v.w ? nowKey() : genreKeys(v.w)[0]) : v;
+  let h = '<div class="kKinds" role="tablist" aria-label="장비 종류">' + Object.entries(KINDS).map(([j, t]) => {
+    const none = j === 'reel' && noReel(face.g), a = kWorn(j, face), n = j === 'bait' ? kStock(a) : null;
+    return '<button role="tab" aria-selected="' + (j === k) + '" class="' + (j === k ? 'on' : '') + '" data-act="kKind" data-val="' + j + '">' + (none ? '<span class="kNone">불필요</span>' : kImg(j, a)) + '<span>' + t + '</span>' + (n === 0 ? '<sup>소진</sup>' : '') + '</button>';
   }).join('') + '</div>';
+  const place = '<button class="kPlace" data-act="odds" aria-label="' + point().n + ', 보유 ' + fmt(S.gold) + '원, 입질 확률 보기"><span>' + point().n + ' · 확률 ›</span><b>' + fmt(S.gold) + '원</b></button>';
+  h += k === 'line' ? '<div class="kTop">' + kMats(m.mat) + '</div>' : k === 'cool' ? '' : genreTabs(v, place);
+  if (off) return h + kNoReelView(v) + kPeekView(v);
   const filters = [['fit', '사용 가능'], ['all', '전체 보유'], ...(k === 'bait' ? [['own', '남은 미끼'], ['out', '소진']] : []), ['fav', '즐겨찾기']].map(([x, t]) => [x, t + (x === m.filter ? ' ' + l.length : '')]);
-  h += '<div class="kTools">' + kSelect('filter', '필터', filters, m.filter) + kSelect('sort', '정렬', kSorts(), m.sort) + kCheck('간단히', 'kSimple', '', !!kUI.simple) + '</div>';
-  h += l.length ? '<div class="kGrid ' + (k === 'bait' ? 'gear bait' : 'list') + (kUI.simple ? ' simple' : '') + '">' + l.map(a => k === 'bait' ? kCell(a, v, w) : kRow(a, v, w)).join('') + '</div>'
+  h += kFreeBait(v) + '<div class="kTools">' + kSelect('filter', '필터', filters, m.filter) + kSelect('sort', '정렬', kSorts(), m.sort) + kCheck('간단히', 'kSimple', '', !!kUI.simple) + '</div>';
+  h += l.length ? '<div class="kGrid ' + (k === 'bait' ? 'gear bait' : 'list') + (kUI.simple ? ' simple' : '') + '">' + l.map(a => k === 'bait' ? kCell(a, v) : kRow(a, v)).join('') + '</div>'
     : '<div class="empty">조건에 맞는 ' + KIND_NAME[k] + '가 없어요.</div><div class="actRow">' + btn('필터 초기화', 'kClear') + btn('상점에서 찾기', 'kMode', 'shop', 'goldBtn') + '</div>';
   if (k === 'cool') h += '<p class="note">잡은 물고기를 담는 쿨러예요. 물고기를 보거나 팔려면 쿨러를 여세요.</p>' + btn('쿨러 열기', 'bag', '', 'btn wide');
-  if (v.g === 'W' && k !== 'cool') h += kWNote;
+  h += kNotes(v);
   if (l.length) h += btn('상점에서 ' + KIND_NAME[k] + ' 더 보기', 'kMode', 'shop', 'btn wide');
-  return h;
+  return h + (k === 'cool' ? '' : kPeekView(v));
 }
+const kNotes = v => (gearTab === 'rod' && v.g && noReel(v.g) ? '<p class="note">' + genreFull(v.key) + '는 릴이 필요 없어요.</p>' : '') + (v.g && bothWaters(v.g) && gearTab !== 'cool' ? kWNote : '');
 const kWNote = '<p class="note">원투 로드·릴·줄은 민물과 바다가 함께 써요. 미끼만 따로 골라요.</p>';
 const kCheck = (t, act, val, on) => '<button class="kCheck" role="checkbox" aria-checked="' + on + '" data-act="' + act + '" data-val="' + val + '"><i></i>' + t + '</button>';
 
 // ---- 상점 ----
 let kLast = 'rod'; // [장비]를 눌렀을 때 돌아갈 종류
 function shopView() {
-  const v = kView(); kTabFix(v);
-  const k = gearTab, w = kWorn(k, v), m = kMem(), c = kFilters(v), l = kList(v, w), kit = k !== 'bait' && k !== 'cool'; if (kit) kLast = k;
-  const tab = (t, act, val, on, more = '') => '<button role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-val="' + val + '"' + more + '>' + t + '</button>';
-  const chips = (name, act, list, now) => '<div class="kChips" role="group" aria-label="' + name + '">' + list.map(([x, t]) => '<button aria-pressed="' + (x === now) + '" class="' + (x === now ? 'on' : '') + '" data-act="' + act + '" data-val="' + x + '">' + t + '</button>').join('') + '</div>';
+  if (!KINDS[gearTab]) gearTab = 'rod';
+  const v = kView(), k = gearTab, off = kReelOff(v), w = v.all ? null : kWorn(k, v), m = kMem(), c = kFilters(v), l = off ? [] : kList(v), kit = k !== 'bait' && k !== 'cool'; if (kit) kLast = k;
+  const tab = (t, act, val, on) => '<button role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-val="' + val + '">' + t + '</button>';
   let h = '<div class="kGroups" role="tablist" aria-label="상품 분류">' + tab('장비', 'kGroup', '', kit) + tab('미끼·채비', 'kKind', 'bait', k === 'bait') + tab('쿨러', 'kKind', 'cool', k === 'cool') + '</div>';
-  if (kit) h += '<div class="kKinds sub" role="tablist" aria-label="장비 종류">' + ['rod', 'reel', 'line'].map(j => { const off = j === 'reel' && v.g === 'D'; return tab((off ? '' : kImg(j, kWorn(j, v))) + '<span>' + KIND_NAME[j] + (off ? ' 없음' : '') + '</span>', 'kKind', j, j === k, off ? kNoReel : ''); }).join('') + '</div>';
+  const face = v.all ? kAt(type() === v.w ? nowKey() : genreKeys(v.w)[0]) : v;
+  if (kit) h += '<div class="kKinds sub" role="tablist" aria-label="장비 종류">' + ['rod', 'reel', 'line'].map(j => tab(kImg(j, kWorn(j, face)) + '<span>' + KIND_NAME[j] + '</span>', 'kKind', j, j === k)).join('') + '</div>';
   const sizes = k === 'reel' ? kSizes(v) : [], count = Object.values(c).filter(Boolean).length;
-  h += '<div class="kTools">' + (k === 'line' ? chips('소재', 'kMat', [['', '전체'], ['PE', 'PE'], ['카본', '카본'], ['나일론', '나일론']], c.mat) : k === 'cool' ? chips('정렬', 'kSort', kSorts().filter(([x]) => x !== 'name'), m.sort) : kGenreSelect(v)) +
-    (sizes.length > 1 ? kSelect('size', '규격', [['', '전체 규격'], ...sizes.map(x => [x, x + '번'])], c.size) : '') + '<button class="btn kFilter' + (count ? ' on' : '') + '" data-act="kFilter" aria-haspopup="dialog">필터' + (count ? ' ' + count : '') + '</button></div>';
-  h += kPeekView(v);
-  const nowText = k === 'bait' ? '×' + fmt(kStock(w)) : k === 'cool' ? S.bag.length + ' / ' + w.c + '마리' : kMain(k, w, v);
-  h += '<div class="kWear"><button class="kNow" data-act="kPick" data-val="' + w.id + '" aria-label="현재 ' + KIND_NAME[k] + ' ' + w.n + ' 상세"><small>' + kOn(k) + '</small>' + (w.tier != null ? tierBadge(w.tier, true) : '') + '<b>' + w.n + '</b><span>' + nowText + '</span></button>' + (k === 'cool' ? '' : kSelect('sort', '정렬', kSorts(), m.sort)) + '</div>';
-  const best = m.sort === 'rec' && k !== 'bait' && l[0] && kRank(k, l[0], v, w) === 0 ? l[0].id : null;
-  h += l.length ? '<div class="kGrid list shop ' + k + '">' + l.map(a => kRow(a, v, w, a.id === best)).join('') + '</div>'
+  const more = (sizes.length > 1 ? kSelect('size', '규격', [['', '규격'], ...sizes.map(x => [x, x + '번'])], c.size) : '') + (off ? '' : '<button class="btn kFilter' + (count ? ' on' : '') + '" data-act="kFilter" aria-haspopup="dialog">필터' + (count ? ' ' + count : '') + '</button>');
+  h += k === 'line' ? '<div class="kTools">' + kMats(c.mat) + more + '</div>' : k === 'cool' ? '<div class="kTools">' + kChips('정렬', 'kSort', kSorts().filter(([x]) => x !== 'name'), m.sort) + more + '</div>' : genreTabs(v, more);
+  if (off) return h + kNoReelView(v) + kPeekView(v);
+  h += kFreeBait(v);
+  // 지금 보는 목록의 이름과 착용 중인 장비, 정렬
+  const title = k === 'cool' ? '쿨러' : (v.all ? WATERS[v.w] + ' 전체' : genreFull(v.key)) + ' ' + KIND_NAME[k];
+  const nowText = v.all ? '' : k === 'bait' ? '×' + fmt(kStock(w)) : k === 'cool' ? S.bag.length + ' / ' + w.c + '마리' : kMain(k, w, v);
+  h += '<div class="kWear">' + (v.all ? '<div class="kNow"><b>' + title + '</b><span>상품 ' + l.length + '종 · 장르별 비교</span></div>'
+    : '<button class="kNow" data-act="kPick" data-val="' + w.id + '" aria-label="' + title + ', ' + kOn(k) + ' ' + w.n + ' 상세"><b>' + title + '</b><span><small>' + kOn(k) + '</small> ' + (w.tier != null ? TIERS[w.tier].code + ' ' : '') + w.n + ' · ' + nowText + '</span></button>') + (k === 'cool' ? '' : kSelect('sort', '정렬', kSorts(), m.sort)) + '</div>';
+  const first = m.sort === 'rec' && k !== 'bait' && l[0] && kAim(k, l[0], v), best = first && kRank(k, l[0], first, kWorn(k, first)) === 0 ? l[0].id : null;
+  h += l.length ? '<div class="kGrid list shop ' + k + '">' + l.map(a => kRow(a, v, a.id === best)).join('') + '</div>'
     : '<div class="empty">조건에 맞는 ' + KIND_NAME[k] + '가 없어요.</div><div class="actRow">' + btn('필터 초기화', 'kClear') + btn('가방 보기', 'kMode', 'gear') + '</div>';
   if (k === 'cool') h += '<p class="note">쿨러를 사면 가지고 있는 것 중 가장 큰 쿨러가 자동으로 쓰여요.</p>';
-  if (v.g === 'W' && k !== 'cool') h += kWNote;
-  return h;
+  return h + kNotes(v) + (k === 'cool' ? '' : kPeekView(v));
 }
 function kFilterView() {
-  const v = kView(), m = kMem(), n = kList(v, kWorn(gearTab, v)).length, k = gearTab;
+  const v = kView(), m = kMem(), n = kList(v).length, k = gearTab;
   return '<div class="kHead"><h3 id="kTitle" tabindex="-1">' + KIND_NAME[k] + ' 필터</h3><button data-act="kClose" aria-label="필터 닫기">×</button></div><div class="kBody">' +
-    (k === 'line' ? '<p class="kLine">비교 기준 낚시법</p>' + kGenreSelect(v) : '') + '<div class="kChecks">' + kCheck('지금 살 수 있는 상품만', 'kToggle', 'afford', m.afford) + kCheck(k === 'bait' ? '가지고 있는 미끼 빼기' : '가지고 있는 장비 빼기', 'kToggle', 'unowned', m.unowned) + '</div></div>' +
+    (k === 'line' ? '<p class="kLine">비교하고 장착할 낚시법</p><div class="kChips wrap" role="group" aria-label="비교 기준 낚시법">' + genreKeys().map(x => '<button aria-pressed="' + (x === v.key) + '" class="' + (x === v.key ? 'on' : '') + '" data-act="kLineFor" data-val="' + x + '">' + (bothWaters(x[0]) || genreShort(x) === '루어' ? WATERS[keyWater(x)] + ' ' : '') + genreShort(x) + '</button>').join('') + '</div>' : '') + '<div class="kChecks">' + kCheck('지금 살 수 있는 상품만', 'kToggle', 'afford', m.afford) + kCheck(k === 'bait' ? '가지고 있는 미끼 빼기' : '가지고 있는 장비 빼기', 'kToggle', 'unowned', m.unowned) + '</div></div>' +
     '<div class="kFoot"><div class="actRow">' + btn('초기화', 'kClear', '', 'btn') + btn(n + '개 상품 보기', 'kClose', '', 'goldBtn') + '</div></div>';
 }
 
@@ -235,7 +249,7 @@ function kBaitInfo(a, v, w) {
 }
 function kDrawerView() {
   if (kPicked === FILTER) return kFilterView();
-  const k = gearTab, v = kView(), a = get(k, kPicked), w = kWorn(k, v), shop = page === 'shop', same = a.id === w.id, fit = kFits(k, a, v), have = kOwned(k, a), block = kBlock(k, a, v), what = v.cur ? '' : kGenreName(v.key) + '에 ';
+  const k = gearTab, a = get(k, kPicked), v = kAim(k, a, kView()), w = kWorn(k, v), shop = page === 'shop', same = a.id === w.id, fit = kFits(k, a, v), have = kOwned(k, a), block = kBlock(k, a, v), what = v.cur ? '' : kGenreName(v.key) + '에 ';
   const face = (x, t, cls) => '<div class="kFace ' + cls + '"><small>' + t + '</small>' + kPic(k, x) + '<b>' + x.n + '</b>' + (x.tier != null ? tierBadge(x.tier) : '') + '</div>';
   const solo = same || !fit;
   let h = '<div class="kFaces' + (solo ? ' one' : '') + (k === 'bait' ? ' low' : '') + '">' + (solo ? '' : face(w, k === 'bait' || k === 'cool' ? '사용 중' : '착용 중', '')) + face(a, same ? k === 'bait' || k === 'cool' ? '사용 중' : '착용 중' : have ? '보유' : '상점', 'new') + '</div>';
@@ -248,7 +262,7 @@ function kDrawerView() {
   if (k === 'bait') h += (fit ? kBaitInfo(a, v, w) : '') + '<p class="kLine">' + a.q + '개 묶음 · 보유 ' + fmt(kStock(a)) + '개</p>';
   if (k !== 'cool' && !same) h += '<p class="kLine">적용할 낚시법 · <b>' + kGenreName(v.key) + '</b></p>';
   h += '<p class="kLine">쓸 수 있는 낚시법 · ' + kFor(k, a) + '</p>';
-  if (v.g === 'W' && k !== 'bait' && k !== 'cool' && !same) h += '<p class="note">장착하면 원투낚시의 민물·바다 세팅이 함께 바뀌어요. 다른 낚시법은 그대로예요.</p>';
+  if (bothWaters(v.g) && k !== 'bait' && k !== 'cool' && !same) h += '<p class="note">장착하면 ' + DB.gen[v.g] + '의 민물·바다 세팅이 함께 바뀌어요. 다른 낚시법은 그대로예요.</p>';
   if (k === 'cool' && !have) h += '<p class="note">사면 가진 것 중 가장 큰 쿨러가 자동으로 쓰여요. 보관 중인 물고기는 그대로예요.</p>';
 
   // 행동 영역
@@ -270,7 +284,7 @@ function kDrawerView() {
     else if (k === 'cool') acts = btn('구매하기', 'kBuy', a.id, 'goldBtn');
     else acts = btn('구매만 하기', 'kBuy', a.id, 'btn') + (block ? no('장착 불가') : btn('구매 후 ' + (v.cur ? '' : kGenreName(v.key) + '에 ') + '장착', 'kBuyWear', a.id, 'goldBtn'));
   }
-  if (!fit && a.fit) acts += btn(DB.gen[a.fit[0]] + ' 장비로 보기', 'kGo', (a.fit[0] === 'W' ? 'W' + type() : a.fit[0]), 'btn');
+  if (!fit && a.fit) acts += btn(DB.gen[a.fit[0]] + ' 장비로 보기', 'kGo', setKey(a.fit[0], type()), 'btn');
   const warn = block && !same ? '<p class="kWarn">' + block + '</p>' : '';
   return '<div class="kHead"><h3 id="kTitle" tabindex="-1">' + (same ? KIND_NAME[k] + ' 상세' : fit ? KIND_NAME[k] + ' 비교' : KIND_NAME[k] + ' 정보') + '</h3><button class="kStar" data-act="kStar" data-val="' + a.id + '" aria-pressed="' + starred(k, a.id) + '" aria-label="즐겨찾기">' + (starred(k, a.id) ? '★' : '☆') + '</button><button data-act="kClose" aria-label="비교창 닫기">×</button></div><div class="kBody">' + faces + qty + h + '</div><div class="kFoot">' + warn + money + '<div class="actRow">' + acts + '</div></div>';
 }
@@ -341,7 +355,8 @@ function kDone(msg) {
 // 조건을 모두 확인한 뒤 한 번에 반영합니다. 하나라도 어긋나면 아무것도 바꾸지 않습니다.
 function kTrade(k, id, buying, wearing) {
   if (performance.now() < kBusy) return false; // 연달아 누른 두 번째 탭은 무시
-  const v = kView(), a = get(k, id); if (!a) return false;
+  const a = get(k, id); if (!a) return false;
+  const v = kAim(k, a, kView());
   const stop = why => { tell(why); return false; };
   let cost = 0, add = 0;
   if (buying) {
@@ -366,6 +381,7 @@ function kTrade(k, id, buying, wearing) {
 function kGoto(change) {
   // 탭이나 낚시법을 바꿀 때: 지금 목록 위치를 기억하고, 선택을 풀고, 바뀐 화면의 위치를 되살립니다.
   kSpots[kTile()] = B.scrollTop; kClose(false); change();
+  if (!matchMedia('(prefers-reduced-motion:reduce)').matches) B.animate([{ opacity: .35 }, { opacity: 1 }], 160);
   $('title').textContent = titles[page]; $('back').style.visibility = stack.length ? 'visible' : 'hidden';
   refresh(false); B.scrollTop = kSpots[kTile()] || 0;
 }
@@ -383,6 +399,7 @@ function kSupply(id) {
 }
 // game.html의 클릭 처리에서 먼저 불립니다. 처리했으면 true
 function gearAct(k, val) {
+  if (genreAct(k, val)) return true;
   if (infoAct(k, val)) return true;
   if (k === 'kPick') { kPicked = +val; kCount = '1'; kDraw(); }
   else if (k === 'kClose') kClose();
@@ -394,10 +411,7 @@ function gearAct(k, val) {
   else if (k === 'kMat' || k === 'kSort') { kMem()[k === 'kMat' ? 'mat' : 'sort'] = val; refresh(false); kFocus('[data-act=' + k + '].on'); }
   else if (k === 'kGo') kGoto(() => kBrowse = val);
   else if (k === 'kStockUp') kSupply(kPicked);
-  else if (k === 'kUse') {
-    const g = val[0]; if (!methods(point()).includes(g) || g === 'W' && val[1] !== type() || lock()) return true;
-    stop(); S.genre = g; kBrowse = ''; save(); paint(); refresh(); tell(DB.gen[g] + '(으)로 바꿨어요.');
-  }
+  else if (k === 'kUse') genreApply(val);
   else if (k === 'kToggle') { const m = kMem(); m[val] = !m[val]; refresh(); $('kDrawer')?.querySelector('[data-val="' + val + '"]')?.focus(); }
   else if (k === 'kClear') { Object.assign(kMem(), { filter: 'fit', afford: false, unowned: false, mat: '', size: '' }); refresh(false); }
   else if (k === 'kStar') { const key = gearTab + '-' + val; S.fav = starred(gearTab, +val) ? S.fav.filter(x => x !== key) : [...(S.fav || []), key]; save(); refresh(); $('kDrawer').querySelector('.kStar').focus(); }
@@ -411,10 +425,8 @@ function gearAct(k, val) {
 const kFocus = q => B.querySelector(q)?.focus({ preventScroll: true });
 document.addEventListener('change', e => {
   const k = e.target.dataset?.k; if (!k) return;
-  const filtering = kPicked === FILTER;
-  if (k === 'genre') { kGoto(() => kBrowse = e.target.value === S.genre + (S.genre === 'W' ? type() : '') ? '' : e.target.value); if (filtering) { kPicked = FILTER; kDraw(); } }
-  else { kMem()[k] = e.target.value; refresh(false); }
-  (filtering ? $('kDrawer') : B).querySelector('[data-k="' + k + '"]')?.focus({ preventScroll: true });
+  kMem()[k] = e.target.value; refresh(false);
+  B.querySelector('[data-k="' + k + '"]')?.focus({ preventScroll: true });
 });
 // 비교창이 열려 있는 동안 Tab은 비교창 안에서만 돌고, Esc는 비교창만 닫습니다.
 window.addEventListener('keydown', e => {

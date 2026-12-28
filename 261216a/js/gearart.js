@@ -422,6 +422,41 @@
     cache.set(key, url);
     return url;
   };
+  // ---- 낚시 장르 아이콘 ----
+  // 24px에서도 구분되도록 큰 덩어리와 굵은 선으로 그립니다. 바탕색은 민물 초록, 바다 파랑 계열입니다.
+  const waves = (y, c = '#bff3ff') => line('M10 ' + y + 'q13-11 27 0t27 0 27 0 27 0', INK, 11) + line('M10 ' + y + 'q13-11 27 0t27 0 27 0 27 0', c, 6);
+  const sideFish = (c, belly, h, fin) => path('M92 60l28-24q-7 24 0 48z', shade(c), INK, 5) + path('M44 ' + (62 - h) + 'q18-22 38-6l-4 14z', fin || dark(c, .2), INK, 5) + path('M8 62Q34 ' + (60 - h * 1.5) + ' 102 60 38 ' + (64 + h * 1.5) + ' 8 62z', shade(c, 'v'), INK, 5) + path('M14 65Q50 ' + (64 + h * 1.15) + ' 92 62 50 70 14 65z', belly, null) + circ(30, 56, 6, '#ffffff', INK, 3.4) + circ(30, 56, 2.4, INK, null);
+  const GENRE_ART = {
+    // 수역 탭: 산과 강, 파도와 해
+    r: ['#3d9a6b', () => path('M4 82L42 26 66 62 84 40 124 82z', shade('#7cc36a', 'v'), INK, 6) + path('M42 26l12 18-10 6-8-4-8 2z', '#ffffff', null) + path('M3 82H125V98Q122 121 100 124H28Q6 121 3 98z', '#3d9ad0', INK, 5) + waves(102)],
+    o: ['#f0a04a', () => circ(88, 40, 20, '#ffe27a', INK, 6) + path('M0 74Q20 30 56 40 82 50 74 72 62 58 52 70 60 88 90 86L125 80V98Q122 121 100 124H28Q6 121 3 98z', shade('#3aa0e0', 'v'), INK, 6) + path('M14 66Q28 44 54 48', null, '#ffffff', 7) + waves(106)],
+    // 배스와 웜
+    U: ['#2f8a63', () => group('translate(6 -6) scale(.98)', sideFish('#8cc152', '#f6f7d2', 27) + line('M46 58h40', '#3f6f2c', 6) + line('M10 63l18 3', INK, 4)) + cord('M18 100q12-18 24-4t24 0 24-2 20-6', '#ff7fb0', 11, 8)],
+    // 붉은 장찌와 물결
+    D: ['#2b7f86', () => group('rotate(14 64 64)', line('M64 4v116', INK, 11) + line('M64 6v30', '#ff5a48', 6) + line('M64 92v26', '#f6e7c4', 5) + path('M64 28q25 22 19 46-4 18-19 26-15-8-19-26-6-24 19-46z', shade('#ec3f33', 'h'), INK, 5) + path('M45 62h38v12H45z', '#fff3cf', INK, 3)) + waves(102)],
+    // 주황색 구멍찌
+    F: ['#2a78b8', () => line('M64 2v24', INK, 9) + line('M64 2v24', '#eaf6ff', 4) + path('M64 18q38 4 38 40 0 30-38 50-38-20-38-50 0-36 38-40z', shade('#ff8a2a', 'h'), INK, 6) + path('M27 60h74q0 9-5 17H32q-5-8-5-17z', '#fff3cf', INK, 4) + oval(64, 27, 13, 6, INK, '#ffe2b0', 3.4) + path('M40 40q6-10 14-11-8 10-9 22z', '#ffffffaa', null) + waves(108)],
+    // 원투 봉돌과 채비
+    W: ['#8a6a3f', () => line('M64 4v50', INK, 9) + line('M64 4v50', '#f4f8fb', 4) + cord('M64 18H30v12', '#f4f8fb', 4, 5) + cord('M64 36h34v10', '#f4f8fb', 4, 5) + [[30, 30], [98, 46]].map(([x, y]) => cord('M' + x + ' ' + y + 'v20q0 12-11 12t-10-11', '#ffd36c', 5, 6)).join('') + path('M56 52h16l14 52q-22 20-44 0z', shade('#aab6c4', 'h'), INK, 6) + path('M60 60l-8 40', null, '#ffffffbb', 5) + circ(64, 52, 7, '#ffd36c', INK, 4)],
+    // 메탈지그와 농어
+    L: ['#2560a0', () => group('translate(4 -18) scale(.95)', sideFish('#c3d2de', '#ffffff', 15, '#6f8aa0')) + group('translate(6 20) rotate(-18 64 74)', path('M18 74q14-16 40-15l44 9 10 6-10 7-44 8q-26 1-40-15z', shade('#ff6f91', 'v'), INK, 5) + path('M26 72q14-9 32-8l38 8-40-1z', '#ffffffcc', null) + circ(34, 73, 5, '#ffd36c', INK, 3) + cord('M112 74q12 2 10 12t-13 6', '#ffd36c', 4, 5))],
+    // 낚싯배와 수직 채비
+    B: ['#1f8aa3', () => rect(50, 14, 34, 26, 5, shade('#f4f8fb'), INK, 5) + rect(57, 20, 20, 10, 2, '#3a86d8', INK, 3) + path('M8 38h112l-15 28H27z', shade('#e8502f', 'v'), INK, 6) + line('M17 48h94', '#fff3cf', 5) + waves(72) + line('M64 76v26', INK, 9) + line('M64 74v26', '#f4f8fb', 4) + cord('M64 88h20v8', '#ffd36c', 4, 5) + path('M64 96l11 20H53z', shade('#c3cfdb'), INK, 5)],
+    // 붉은 헤드와 스커트
+    T: ['#1d4f86', () => line('M64 2v14', INK, 9) + line('M64 2v14', '#eaf6ff', 4) + [[-30, '#ffb347'], [-11, '#ff6f91'], [11, '#ffb347'], [30, '#ff6f91']].map(([x, c]) => cord('M64 62q' + x * .9 + ' 14 ' + x + ' 34t' + x * .3 + ' 24', c, 10, 7)).join('') + circ(64, 42, 30, shade('#e2352b'), INK, 6) + path('M42 34a26 26 0 0 1 22-16q-8 8-10 20z', '#ffffffaa', null) + circ(52, 42, 8, '#ffffff', INK, 4) + circ(52, 42, 3.4, INK, null)],
+    // 에기와 오징어
+    G: ['#5a4a9c', () => group('rotate(24 80 50)', times(4, i => cord('M' + (66 + i * 10) + ' 66q' + (i - 1.5) * 6 + ' 16 ' + (i - 1.5) * 9 + ' 34', '#ffd9e4', 6, 6)) + path('M81 4l25 26-10 4v32q-15 9-30 0V34l-10-4z', shade('#fff0f4', 'h'), INK, 5) + circ(73, 56, 4.4, INK, null) + circ(89, 56, 4.4, INK, null)) + group('translate(-4 12) rotate(-14 50 90)', cord('M86 86h16M102 78l8-6M102 86l10 0M102 94l8 6', '#ffd36c', 3, 5) + path('M10 86q18-20 44-12l34 12-34 12q-28 6-44-12z', shade('#ff8a2a', 'v'), INK, 5) + path('M26 96l6 12h14l2-9z', '#aab6c4', INK, 4) + circ(26, 84, 5, '#ffffff', INK, 3.4) + line('M50 76v22M62 80v14', '#a8431a', 4))],
+    // 대형 참치와 트롤링 릴
+    J: ['#12386b', () => group('translate(0 -8)', path('M94 58Q108 40 122 22q-6 36 0 76-14-22-28-34z', shade('#2f5fae'), INK, 5) + path('M42 42L64 6l14 38zM44 78l22 28 10-32z', '#ffd34d', INK, 5) + path('M4 62Q34 22 100 60 38 106 4 62z', shade('#2f6fd0', 'v'), INK, 5) + path('M10 66Q48 74 94 61 42 96 10 66z', '#eef4fa', null) + circ(26, 56, 6, '#ffffff', INK, 3.4) + circ(26, 56, 2.4, INK, null)) + line('M34 104H10', INK, 12) + line('M34 104H10', STEEL, 6) + circ(44, 102, 19, shade(GOLD), INK, 5) + circ(44, 102, 7, '#7a4a24', INK, 4)]
+  };
+  window.genreArt = function (g) {
+    const key = 'genre-' + g;
+    if (!cache.has(key)) {
+      const [bg, draw] = GENRE_ART[g] || ['#44637d', () => hook(64, 26, 1.4)];
+      cache.set(key, wrap(() => rect(3, 3, 122, 122, 30, shade(bg, 'v', .25, .35), '#0d1730', 5) + group('translate(9 9) scale(.86)', draw())));
+    }
+    return cache.get(key);
+  };
   window.gearArtFallback = k => wrap(FALLBACK[k] || FALLBACK.bait);
   window.gearArtMissing = missing;
   // 이미지 표시가 실패하면 종류별 대체 그림으로 한 번만 바꿉니다.

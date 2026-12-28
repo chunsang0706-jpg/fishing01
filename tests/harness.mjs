@@ -27,14 +27,15 @@ export async function serve(dir) {
 
 export const launch = () => chromium.launch();
 
-// save: 시작 저장본(없으면 새 계정), cloud: 계정 저장본 행, scale: 캡처 배율
-export async function openGame(browser, url, { width = 390, height = 844, save, savedAt, cloud, rpc, scale = 1, mobile = true } = {}) {
+// save: 시작 저장본(없으면 새 계정), cloud: 계정 저장본 행, scale: 캡처 배율, patch: { file, edit } 게임 파일 하나를 고쳐서 열기
+export async function openGame(browser, url, { width = 390, height = 844, save, savedAt, cloud, rpc, patch, scale = 1, mobile = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, locale: 'ko-KR' });
   const page = await context.newPage(); page.setDefaultTimeout(8000);
   page.problems = [];
   page.on('pageerror', e => page.problems.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) page.problems.push(m.text()); });
   await page.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE_SUPABASE }));
+  if (patch) await page.route('**/' + patch.file, async r => { const res = await r.fetch(); await r.fulfill({ response: res, body: patch.edit(await res.text()) }); });
   await page.addInitScript(({ user, key, save, savedAt, cloud, rpc }) => {
     window.__rpc = rpc || {};
     if (cloud) window.__cloud = cloud;

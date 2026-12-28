@@ -43,7 +43,7 @@ function chirp(list, level, type = 'sine') {
 
 // What the reel is doing: 0 none, otherwise [volume, speed].
 function reelState() {
-  if (S.genre === 'D' || paused) return null; // the pole for 민물 대낚시 has no reel
+  if (noReel(S.genre) || paused) return null; // the pole for 민물 대낚시 has no reel
   const age = clock - enter;
   if (phase === 'fight' && fightData) return reeling ? [.2, fightData.ten > fightData.hi ? 1.9 : 1 + fightData.ten / 160] : fightData.ten > fightData.lo && Math.sin(age * 2.12 + fightData.seed) > .35 ? [.12, 2.5] : null;
   if (phase === 'fight') return Math.sin(age * 4.1) > .2 ? [.13, 2.5] : [.17, 1.15];

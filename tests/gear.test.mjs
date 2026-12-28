@@ -16,9 +16,10 @@ async function game(opts, run) {
 }
 const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
 const act = async (p, name, val) => { await p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click(); };
-// 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 낚시법은 줄·쿨러가 아닌 탭에서 고릅니다.
+// 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 장르는 줄·쿨러가 아닌 탭에서 수역과 장르 탭으로 고릅니다.
 const kindTab = async (p, kind) => { if (await p.locator('.kGroups').count() && kind !== 'bait' && kind !== 'cool' && !await p.locator('.kKinds').count()) await act(p, 'kGroup'); return p.locator('[data-act=kKind][data-val=' + kind + ']'); };
-const genre = async (p, key) => { if (!await p.locator('#sheetBody [data-k=genre]').count()) await (await kindTab(p, 'rod')).click(); await p.selectOption('#sheetBody [data-k=genre]', key); };
+const pick = async (p, key) => { const w = '[data-act=kWater][data-val=' + (key[1] || (('UD').includes(key[0]) ? 'r' : 'o')) + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
+const genre = async (p, key) => { if (!await p.locator('.gTabs').count()) await (await kindTab(p, 'rod')).click(); await pick(p, key); };
 const calm = p => p.waitForTimeout(470); // 연타 방지 시간
 const TIER = ['T1 베이직', 'T2 스탠다드', 'T3 어드밴스', 'T4 프로', 'T5 엘리트'];
 
@@ -84,8 +85,8 @@ test('미리보기: 9개 장르(원투는 양 수역)와 모든 종류를 둘러
       assert.equal(await p.locator('.kPeek').count(), key === 'D' ? 0 : 1);
       for (const kind of ['rod', 'reel', 'line', 'bait', 'cool']) {
         const tab = await kindTab(p, kind);
-        if (await tab.isDisabled()) { assert.equal(key + kind, 'Dreel'); continue; }
-        await tab.click(); if (page === 'shop') counts[key + kind] = await p.locator('.kItem').count();
+        await tab.click(); if (key + kind === 'Dreel') { assert.match(await p.locator('.kNoReel').textContent(), /릴이 필요 없어요/); assert.equal(await p.locator('.kItem').count(), 0); continue; }
+        if (page === 'shop') counts[key + kind] = await p.locator('.kItem').count();
         await p.locator('.kItem').last().click(); assert.ok(await p.locator('#kDrawer').isVisible()); await p.keyboard.press('Escape'); assert.equal(await p.locator('#kDrawer').count(), 0);
       }
     }
@@ -97,8 +98,8 @@ test('미리보기: 9개 장르(원투는 양 수역)와 모든 종류를 둘러
 }));
 
 test('낚시법 변경은 가능한 장소에서만, 포인트 보기는 가능한 곳만', () => game({}, async p => {
-  await p.evaluate(() => show('gear')); await p.selectOption('[data-k=genre]', 'U'); await act(p, 'kUse'); assert.equal((await state(p)).genre, 'U');
-  await p.selectOption('[data-k=genre]', 'Wo'); assert.equal(await p.locator('[data-act=kUse]').count(), 0);
+  await p.evaluate(() => show('gear')); await pick(p, 'U'); await act(p, 'kUse'); assert.equal((await state(p)).genre, 'U');
+  await pick(p, 'Wo'); assert.equal(await p.locator('[data-act=kUse]').count(), 0);
   await act(p, 'places', '@Wo'); const r = await p.evaluate(() => ({ n: mapPoints().length, ok: mapPoints().every(q => q.sea !== 'I' && methods(q).includes('W')) })); assert.ok(r.n > 20 && r.ok);
   await act(p, 'mapAll'); assert.equal(await p.evaluate(() => mapPoints().length), 170); await act(p, 'back'); assert.ok(await p.locator('.kKinds').isVisible());
 }));
@@ -124,7 +125,7 @@ test('구매 후 장착: PE 2호를 사면 0원이고 새 줄을 착용, 다른 
 
 test('다른 낚시법에 장착: 그 세팅만 바뀌고, 원투는 민물·바다가 함께 바뀜(미끼는 따로)', () => game({}, async p => {
   await p.evaluate(() => { S.gold = 1e6; show('shop', 'rod'); }); const was = await state(p);
-  await p.selectOption('[data-k=genre]', 'Wo'); await act(p, 'kPick', 1032); assert.match(await p.locator('[data-act=kBuyWear]').textContent(), /원투낚시/); await act(p, 'kBuyWear'); await calm(p);
+  await pick(p, 'Wo'); await act(p, 'kPick', 1032); assert.match(await p.locator('[data-act=kBuyWear]').textContent(), /원투낚시/); await act(p, 'kBuyWear'); await calm(p);
   let s = await state(p); assert.equal(s.sets.Wr.rod, 1032); assert.equal(s.sets.Wo.rod, 1032); assert.equal(s.genre, was.genre);
   await p.evaluate(() => { S.inv[5] = 5; kGoto(() => gearTab = 'bait'); }); await act(p, 'kPick', 5); await act(p, 'kWear'); s = await state(p);
   assert.equal(s.sets.Wo.bait, 5); assert.equal(s.sets.Wr.bait, was.sets.Wr.bait); assert.equal(s.sets.B.bait, was.sets.B.bait); assert.ok(await p.evaluate(() => valid(S)));
@@ -190,7 +191,7 @@ test('즐겨찾기·필터·목록 위치·초점 복귀', () => game({ height: 
   await p.reload(); await p.waitForFunction(() => document.getElementById('gold').textContent); assert.equal((await state(p)).fav.length, 1);
 }));
 
-test('화면: 첫 상품 300px 이내, 보이는 행 수, 가로 넘침·작은 터치 영역 없음', async () => {
+test('화면: 첫 상품 위치(장르 탭이 없는 화면 300px, 민물 장르 탭이 있으면 상점 310px·가방 345px 이내), 보이는 행 수, 가로 넘침·작은 터치 영역 없음', async () => {
   for (const [width, height, rows] of [[375, 667, 4], [390, 844, 6], [430, 932, 7], [320, 640, 2]]) await game({ width, height }, async p => {
     for (const [pg, kind, genre] of [['shop', 'line', 'D'], ['shop', 'rod', 'U'], ['shop', 'reel', 'U'], ['shop', 'bait', 'U'], ['shop', 'cool', 'U'], ['gear', 'rod', 'U'], ['gear', 'bait', 'U']]) {
       const r = await p.evaluate(([pg, kind, genre]) => {
@@ -199,7 +200,7 @@ test('화면: 첫 상품 300px 이내, 보이는 행 수, 가로 넘침·작은 
         const small = [...document.querySelectorAll('#sheet button,#sheet select')].filter(x => x.offsetParent && (x.offsetHeight < 43.5 || x.offsetWidth < 43.5)).map(x => x.outerHTML.slice(0, 80));
         return { top: box[0].top, seen: box.filter(b => b.bottom <= innerHeight).length, wide, small };
       }, [pg, kind, genre]);
-      const at = [width, pg, kind].join(' '); assert.ok(r.top <= 300 || width === 320, at + ' ' + r.top); if (kind === 'line') assert.ok(r.seen >= rows, at + ' ' + r.seen); assert.equal(r.wide, 0, at); assert.deepEqual(r.small, [], at);
+      const at = [width, pg, kind].join(' '); assert.ok(r.top <= (kind === 'line' || kind === 'cool' ? 300 : pg === 'shop' ? 310 : 345) || width === 320, at + ' ' + r.top); if (kind === 'line') assert.ok(r.seen >= rows, at + ' ' + r.seen); assert.equal(r.wide, 0, at); assert.deepEqual(r.small, [], at);
     }
     for (const [kind, id] of [['line', 1], ['rod', 1034], ['bait', 43]]) { const r = await p.evaluate(([kind, id]) => { closeSheet(); S.genre = 'D'; show('shop', kind); if (kind === 'rod') kGoto(() => kBrowse = 'Wr'); gearAct('kPick', id); $('kDrawer').getAnimations().forEach(a => a.finish()); const d = $('kDrawer').getBoundingClientRect(), f = document.querySelector('.kFoot').getBoundingClientRect(); return { ok: d.top >= 44 && Math.abs(f.bottom - $('sheet').getBoundingClientRect().bottom) < 4, wide: [...document.querySelectorAll('#kDrawer *')].filter(x => x.getBoundingClientRect().right > innerWidth + .5).length, cut: [...document.querySelectorAll('.kTable b,.kTable em')].filter(x => x.scrollWidth > x.clientWidth + 1).map(x => x.textContent) }; }, [kind, id]); assert.deepEqual(r, { ok: true, wide: 0, cut: [] }, width + kind); }
   });

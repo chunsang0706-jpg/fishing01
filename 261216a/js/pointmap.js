@@ -6,9 +6,10 @@ const CITIES = [['서울', 126.98, 37.57], ['인천', 126.68, 37.43], ['강릉',
 const RIVERS = [[126.45, 37.5, 126.9, 37.53, 127.3, 37.52, 127.63, 37.3, 128.05, 37, 128.64, 37.25], [127.31, 37.52, 127.45, 37.72, 127.73, 37.88, 127.85, 37.95, 127.82, 38.12], [126.7, 36.01, 127.12, 36.46, 127.5, 36.47, 127.73, 36.21], [128.94, 35.09, 128.45, 35.49, 128.4, 36.11, 128.81, 36.6], [126.45, 34.78, 126.72, 35.02, 126.85, 35.2], [127.77, 34.98, 127.49, 35.19, 127.2, 35.5]];
 const view = { x: 128, y: 35.8, k: 0, w: 1, h: 1 }; // centre in degrees, k = CSS pixels per degree of latitude
 let mapShapes = null, mapLabels = [], mapFrame = 0, mapGenre = '';
+let mapMore = false; // 입질 비중을 모두 펼쳤는지
 let mapOnly = ''; // 장비 화면에서 온 경우: 이 낚시법(U, D, Wr ...)이 가능한 포인트만 보여줌
 const onlyCache = {};
-const mapFits = p => !mapOnly || (onlyCache[mapOnly] ??= new Set(DB.points.filter(q => methods(q).includes(mapOnly[0]) && (!mapOnly[1] || water(q) === mapOnly[1])).map(q => q.id))).has(p.id);
+const mapFits = p => !mapOnly || (onlyCache[mapOnly] ??= new Set(DB.points.filter(q => genreHere(mapOnly, q)).map(q => q.id))).has(p.id);
 
 const mapXY = (lon, lat) => [view.w / 2 + (lon - view.x) * MAP_KX * view.k, view.h / 2 - (lat - view.y) * view.k];
 const mapPoints = () => DB.points.filter(p => mapFits(p) && (region === 'A' || qPlace.trim() || p.sea === region) && [p.n, p.reg, p.ty, ...Object.keys(p.boost)].join(' ').includes(qPlace.trim()));
@@ -94,7 +95,7 @@ function mapPick(x, y) {
   if (bd > 9) { const l = mapLabels.find(([, X, Y, w, h]) => x >= X - 2 && y >= Y - 2 && x <= X + w + 2 && y <= Y + h + 2); if (l) best = l[0]; }
   if (best) mapSelect(best);
 }
-function mapSelect(id) { arg = id; mapGenre = ''; mapInfo(); mapDraw(); }
+function mapSelect(id) { arg = id; mapGenre = ''; mapMore = false; mapInfo(); mapDraw(); }
 function mapInfo() { const e = $('pointInfo'); if (e) e.innerHTML = pointInfo(byPt.get(arg)); }
 
 function mapMount(focus) {
@@ -126,19 +127,31 @@ function placesView() {
     '</div></div><div class="mapLegend">' + legend + '</div><div id="pointInfo">' + pointInfo(byPt.get(arg)) + '</div>';
 }
 
+// 고른 낚시터의 상세. 장르 버튼은 미리보기만 하고, 이동·예약·변경 버튼을 눌러야 실제로 바뀝니다.
 function pointInfo(p) {
-  const gs = methods(p), here = p.id === S.pt, boat = p.ty === '선상', v = S.voyage, ss = DB.fish.filter(f => gs.some(g => eligible(p, f, g)));
-  if (!gs.includes(mapGenre)) mapGenre = gs.includes(mapOnly[0]) ? mapOnly[0] : gs.includes(S.genre) ? S.genre : gs[0];
-  const facts = [skyLabel(p), '수온 ' + temperature(p) + '°C', weatherText(p), '누적 ' + (Number(S.points[p.id]) || 0) + '마리'].filter(Boolean).join(' · ');
-  const pickers = (own = false) => label(own ? '낚시법 바꾸기' : '낚시법 선택') + '<div class="tabs">' + gs.map(g => btn(DB.gen[g], own ? 'move' : 'pickG', g, g === (own ? S.genre : mapGenre) ? 'on' : '')).join('') + '</div>';
-  let act;
-  if (here) act = pickers(true);
+  const keys = genresAt(p), here = p.id === S.pt, boat = p.ty === '선상', v = S.voyage, ss = DB.fish.filter(f => keys.some(k => eligible(p, f, k[0])));
+  if (!keys.some(k => k[0] === mapGenre)) mapGenre = (keys.find(k => k === mapOnly) || keys.find(k => k[0] === S.genre) || setKey(methods(p)[0], water(p)))[0];
+  const key = setKey(mapGenre, water(p)), facts = [skyLabel(p), '수온 ' + temperature(p) + '°C', weatherText(p), '누적 ' + (Number(S.points[p.id]) || 0) + '마리'].filter(Boolean).join(' · ');
+  let go = '', act = '';
+  if (here) act = key === nowKey() ? '' : btn(josa(genreFull(key), '으로', '로') + ' 변경', 'move', mapGenre, 'goldBtn wide');
   else if (aboard()) act = '<p class="note">' + (v.pt === p.id ? '지금 이 배를 타고 있어요.' : byPt.get(v.pt).n + ' 배를 타고 있어요.') + ' ' + hm(v.dep + TRIP) + '에 돌아온 뒤 이동할 수 있어요.</p>';
   else if (boat && v && v.pt === p.id) act = '<p class="note">' + hm(v.dep) + ' 출항을 예약했어요 (' + DB.gen[v.genre] + '). 출항 ' + minsLeft(v.dep) + '분 전이에요.</p>' + btn('예약 취소', 'unreserve', '', 'btn wide');
-  else if (boat) act = pickers() + btn(hm(nextDeparture()) + ' 출항 예약하기', 'reserve', mapGenre, 'goldBtn wide') + '<p class="note">배는 매시 정각과 30분에 출항해요. 1시간 동안 배에서 낚시하고, 돌아오면 가장 가까운 육지 포인트에 내려요.' + (v ? ' 지금 예약한 ' + byPt.get(v.pt).n + ' 대신 이 배로 바꿔요.' : '') + '</p>';
-  else act = pickers() + '<button class="goldBtn wide" id="moveBtn" data-act="move" data-val="' + mapGenre + '"' + (moveWait() > 0 ? ' disabled' : '') + '>' + moveText() + '</button>';
-  return '<div class="flex pointHead"><h3><i style="background:' + (here ? '#ff5a48' : TYPE_COLOR[p.ty]) + '"></i>' + p.n + '</h3><small>' + (here ? '현재 위치 · ' : '') + p.reg + ' · ' + p.ty + '</small></div><p class="note">' + facts + '</p>' + act +
+  else if (boat) act = btn(hm(nextDeparture()) + ' 출항 예약하기', 'reserve', mapGenre, 'goldBtn wide') + '<p class="note">배는 매시 정각과 30분에 출항해요. 1시간 동안 배에서 낚시하고, 돌아오면 가장 가까운 육지 포인트에 내려요.' + (v ? ' 지금 예약한 ' + byPt.get(v.pt).n + ' 대신 이 배로 바꿔요.' : '') + '</p>';
+  else go = '<button class="goldBtn" id="moveBtn" data-act="move" data-val="' + mapGenre + '"' + (moveWait() > 0 ? ' disabled' : '') + '>' + moveText() + '</button>';
+  return '<div class="flex pointHead"><h3><i style="background:' + (here ? '#ff5a48' : TYPE_COLOR[p.ty]) + '"></i>' + p.n + '<small>' + (here ? '현재 위치 · ' : '') + p.reg + ' · ' + p.ty + '</small></h3>' + go + '</div>' + (go ? '<p class="note" id="moveNote"' + (moveWait() > 0 ? '' : ' hidden') + '>포인트를 옮긴 뒤에는 잠시 기다려야 다시 옮길 수 있어요.</p>' : '') + '<p class="note">' + facts + '</p>' +
+    label('가능한 낚시 장르') + genreButtons(keys, 'pickG', key, p) + act + mapOddsView(p, key) +
     label('이곳에서 만나는 물고기 ' + ss.length + '종') + fishGrid(ss.sort((a, b) => (p.boost[b.name] || 1) - (p.boost[a.name] || 1)), p);
 }
-const moveText = () => moveWait() > 0 ? waitText() + ' 뒤에 이동할 수 있어요' : '여기로 이동';
-setInterval(() => { const b = $('moveBtn'); if (b && page === 'places') { b.textContent = moveText(); b.disabled = moveWait() > 0; } }, 500);
+// 고른 장르의 입질 비중과 채비. 확률은 이동했을 때와 같은 odds()로, 그 장르에 걸어 둔 미끼 기준입니다.
+const MAP_ODDS = 6;
+function mapOddsView(p, key) {
+  const x = genreKit(key), lack = genreLack(key), o = odds(p, key[0], x.bait), best = bestBait(p, key), wait = [0, 1].map(u => biteWait(u, x.rod, x.reel, x.line, key[0]));
+  const bait = (t, a, more = '') => '<div class="mapBait"><small>' + t + '</small>' + kImg('bait', a) + '<b>' + a.n + '<small class="' + (kStock(a) ? '' : 'kDown') + '">' + (kStock(a) ? '보유 ' + fmt(kStock(a)) + '개' : '없음') + '</small></b>' + more + '</div>', buy = a => btn('구매', 'mapBuy', key + ':' + a.id);
+  return label('현재 선택한 낚시법의 입질 비중') + '<p class="note">' + genreFull(key) + ' · 미끼 ' + x.bait.n + ' · ' + month() + '월 ' + slots[slot()] + ' · ' + temperature(p) + '°C</p>' +
+    (o.length ? '<div id="mapOdds">' + oddsBars(o, mapMore ? o.length : MAP_ODDS) + '</div>' + (o.length > MAP_ODDS ? btn(mapMore ? '적게 보기 ▴' : '전체 ' + o.length + '종 보기 ▾', 'mapOdds', '', 'btn wide') : '') : empty('지금 이 조건에서 입질할 어종이 없어요.', 'fish')) +
+    (lack.length ? '<div class="kPeek gLack"><p><b>' + lack.map(k => KIND_NAME[k]).join(', ') + ' 부족</b><small>이 장르에 쓸 장비가 없어요.</small></p>' + btn('상점에서 장비 보기', 'mapShop', key + ':' + lack[0], 'goldBtn') + '</div>' : '') +
+    '<div class="mapBaits">' + bait('지금 미끼', x.bait, x.n < LOW_BAIT ? buy(x.bait) : '') + (best && best.a.id !== x.bait.id && best.share > 0 ? bait('추천 미끼', best.a, kStock(best.a) < LOW_BAIT ? buy(best.a) : '') : '') + '</div>' +
+    '<p class="note">' + (best && best.share > 0 ? '추천 미끼는 지금 대상어 입질 비중이 가장 높은 미끼예요 (' + best.share.toFixed(1) + '%). ' : '') + '채비 ' + [x.rod, x.reel, x.line].filter(Boolean).map(a => a.n).join(' · ') + ', 예상 입질 대기 ' + sec1(wait[0]) + '~' + sec1(wait[1]) + '초</p>';
+}
+const moveText = () => moveWait() > 0 ? waitText() + ' 뒤' : '이동';
+setInterval(() => { const b = $('moveBtn'); if (b && page === 'places') { b.textContent = moveText(); b.disabled = moveWait() > 0; $('moveNote').hidden = !b.disabled; } }, 500);

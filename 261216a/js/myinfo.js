@@ -1,7 +1,6 @@
 // 내 정보: 상단 프로필과 탭(장비·가방·기록), 메인 화면의 준비 요약.
 // 가방 목록과 비교창은 js/gearui.js에 있고, 여기서는 현재 적용된 세팅만 보여줍니다.
 const INFO = { profile: '장비', gear: '가방', record: '기록' };
-let infoGenre = false; // 장비 탭에서 낚시법 고르기를 펼쳤는지
 // 가방에서는 항상, 다른 탭에서는 접었을 때(작은 화면은 처음부터) 상단을 한 줄로 줄입니다.
 const infoSlim = () => page === 'gear' || (kUI.fold ?? innerHeight < 700);
 
@@ -30,13 +29,11 @@ function heroPaint() {
 
 // ---- 장비 탭: 지금 적용된 세팅 ----
 function profileView() {
-  const v = { ...kView(), key: S.genre + (S.genre === 'W' ? type() : ''), g: S.genre, w: type() }, r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), wait = [0, 1].map(u => biteWait(u, r, e, l, S.genre));
+  const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), wait = [0, 1].map(u => biteWait(u, r, e, l, S.genre));
   const row = (k, a, text, more = '') => '<div class="kSet"><button data-act="kKindGo" data-val="' + k + '" aria-label="' + KIND_NAME[k] + ' ' + a.n + ', 가방에서 바꾸기">' + kImg(k, a) + '<small>' + KINDS[k] + '</small><b>' + a.n + '</b><span>' + text + '</span>' + (more ? '' : '<i>›</i>') + '</button>' + more + '</div>';
-  const others = methods(point()).map(g => g + (g === 'W' ? type() : ''));
-  return '<div class="kSet kGenre"><button data-act="kGenre" aria-expanded="' + infoGenre + '"><small>현재 낚시법</small><b>' + kGenreName(v.key) + '</b><i>변경 ' + (infoGenre ? '▴' : '›') + '</i></button></div>' +
-    (infoGenre ? '<div class="kPick"><div class="kChips wrap" role="group" aria-label="이곳에서 가능한 낚시법">' + others.map(x => '<button aria-pressed="' + (x === v.key) + '" class="' + (x === v.key ? 'on' : '') + '" data-act="kSetGenre" data-val="' + x + '">' + kGenreName(x) + '</button>').join('') + '</div><p class="note">' + point().n + '에서 할 수 있는 낚시법이에요. 다른 낚시법은 포인트를 옮기면 할 수 있어요.</p>' + btn('다른 포인트 보기', 'places', '', 'btn wide') + '</div>' : '') +
+  return '<div class="kSet kGenre"><button data-act="genreSheet" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
     row('rod', r, tierBadge(r.tier)) +
-    (S.genre === 'D' ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>민물 대낚시</span></div></div>' : row('reel', e, '규격 ' + reelSize(e, S.genre) + ' · 호환')) +
+    (noReel(S.genre) ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>' + DB.gen[S.genre] + '</span></div></div>' : row('reel', e, '규격 ' + reelSize(e, S.genre) + ' · 호환')) +
     row('line', l, l.lb + ' lb') + row('bait', b, stock() ? fmt(stock()) + '개' : '<em class="kDown">소진</em>', '<button class="btn" data-act="kRefill" data-val="' + b.id + '" aria-label="' + b.n + ' 보충">보충</button>') +
     row('cool', cool(), S.bag.length + ' / ' + cool().c + '마리') +
     '<div class="kSum2"><div><small>예상 입질 대기</small><b>' + sec1(wait[0]) + '~' + sec1(wait[1]) + '초</b></div><div><small>현재 채비 힘</small><b>' + rigPower(r, e, l, S.genre).toFixed(1) + '</b></div></div>';
@@ -56,16 +53,14 @@ function renderPrep() {
   $('app').classList.toggle('prepOpen', open); b.setAttribute('aria-expanded', open); b.setAttribute('aria-label', '장비와 채비 요약 ' + (open ? '접기' : '펼치기')); box.hidden = !open;
   if (!open) return;
   const row = (act, val, t, x, warn) => '<button data-act="' + act + '" data-val="' + val + '"><small>' + t + '</small><b' + (warn ? ' class="kDown"' : '') + '>' + x + '</b></button>', left = cool().c - S.bag.length;
-  box.innerHTML = '<section aria-label="장비"><h3>장비</h3>' + row('gear', 'rod', '낚싯대', rig('rod').n) + (S.genre === 'D' ? '<div><small>릴</small><b>필요 없음</b></div>' : row('gear', 'reel', '릴', rig('reel').n)) + row('gear', 'line', '줄', rig('line').n) + row('gear', 'cool', '쿨러 여유', left > 0 ? fmt(left) + '마리' : '가득 참', left <= 0) + '</section>' +
-    '<section aria-label="채비"><h3>채비</h3>' + row('profile', '', '낚시법', DB.gen[S.genre]) + row('gear', 'bait', '미끼', rig('bait').n) + row('gear', 'bait', '남은 수량', stock() ? fmt(stock()) + '개' : '소진 · 보충', !stock()) + '</section>';
+  box.innerHTML = '<section aria-label="장비"><h3>장비</h3>' + row('gear', 'rod', '낚싯대', rig('rod').n) + (noReel(S.genre) ? '<div><small>릴</small><b>필요 없음</b></div>' : row('gear', 'reel', '릴', rig('reel').n)) + row('gear', 'line', '줄', rig('line').n) + row('gear', 'cool', '쿨러 여유', left > 0 ? fmt(left) + '마리' : '가득 참', left <= 0) + '</section>' +
+    '<section aria-label="채비"><h3>채비</h3>' + row('genreSheet', '', '낚시법', DB.gen[S.genre]) + row('gear', 'bait', '미끼', rig('bait').n) + row('gear', 'bait', '남은 수량', stock() ? fmt(stock()) + '개' : '소진 · 보충', !stock()) + '</section>';
 }
 
 // gearAct에서 먼저 불립니다. 처리했으면 true
 function infoAct(k, val) {
   if (k === 'prep') { kSetUI('prep', !kUI.prep); renderPrep(); }
   else if (k === 'kFold') { kSetUI('fold', !infoSlim()); kSync(); $('sheet').querySelector('[data-act=kFold]').focus({ preventScroll: true }); }
-  else if (k === 'kGenre') { infoGenre = !infoGenre; refresh(); kFocus('[data-act=kGenre]'); }
-  else if (k === 'kSetGenre') { if (val !== S.genre + (S.genre === 'W' ? type() : '')) gearAct('kUse', val); infoGenre = false; refresh(); kFocus('[data-act=kGenre]'); }
   else if (k === 'kKindGo') { kGoto(() => { page = 'gear'; gearTab = val; kBrowse = ''; }); kFocus('[data-act=kKind].on'); }
   else if (k === 'kRefill') { kBrowse = ''; kSupply(+val); }
   else return false;
