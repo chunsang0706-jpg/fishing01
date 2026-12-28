@@ -3,7 +3,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#10233d"><meta name="apple-mobile-web-app-capable" content="yes">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://athwcovrfgtaayygdmni.supabase.co; script-src 'self' 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: blob:; media-src blob: data:; base-uri 'none'; form-action 'none'">
-<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script><script src="js/weather.js" defer></script><script src="js/skyfx.js"></script><script src="js/ground.js"></script><script src="js/sound.js"></script><script src="js/koreamap.js"></script><script src="js/pointmap.js"></script><script src="js/gearart.js"></script><script src="js/gearui.js"></script><script src="js/myinfo.js"></script>
+<script src="js/config.js"></script><script src="js/guard.js"></script><script src="vendor/supabase.js" defer></script><script src="js/playlog.js" defer></script><script src="js/cloudsave.js" defer></script><script src="js/weather.js" defer></script><script src="js/skyfx.js"></script><script src="js/ground.js"></script><script src="js/sound.js"></script><script src="js/koreamap.js"></script><script src="js/pointmap.js"></script><script src="js/gearart.js"></script><script src="js/gearui.js"></script><script src="js/myinfo.js"></script><script src="js/live.js"></script>
 <title>물빛 낚시 · 사계절</title><style>:root{color-scheme:dark;--deep:#0c1c33;--base:#152d48;--soft:#284763;--line:#44637d;--text:#fff8e2;--mute:#b4cde1;--aqua:#68e6de;--gold:#ffd36b;--dark:#2c1c27;font:15px/1.45 system-ui,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;color:var(--text);background:#08182c}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;overscroll-behavior:none;height:100%;overflow:hidden}
@@ -278,6 +278,26 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 .kWarn{font-size:.9333rem;color:#ffc0b8;margin-bottom:7px}.kWarn:before{content:'! ';font-weight:900}
 .kFoot .actRow{flex-wrap:wrap}#app .kFoot .actRow button{flex:1 1 8.6em;min-height:52px;font-size:1.0667rem;padding:6px 8px;text-shadow:none}#app .kFoot .kEq{background:#20c9ac;border-color:#8ff3e2;color:#06231f}#app .kFoot button:disabled{opacity:1;background:#24435f;border-color:#44637d;color:#b9cddd;box-shadow:none}
 #app .kFoot .goldBtn:not(:disabled),#app .kPeek .goldBtn{background:#ffb82e;color:#2b1a00}
+/* 챔피언쉽·랭킹·생생조과통 (js/live.js) */
+#liveBtns{position:absolute;right:8px;top:104px;z-index:1;display:grid;gap:7px}.manual #liveBtns{top:60px}
+#liveBtns button{width:52px;height:48px;flex-direction:column;gap:1px;border-radius:14px;background:#0b2038d9;border:1px solid #ddd8;box-shadow:0 2px 0 #09192a85;font-size:10.5px;letter-spacing:-.6px;line-height:1.15}#liveBtns svg{width:23px;height:23px}
+#liveBtns .tvBtn{height:46px;margin-top:9px;position:relative;border:4px solid #b5713f;border-radius:11px;background:linear-gradient(135deg,#3d8fc4,#123a66);box-shadow:0 0 0 1px #4a2a14,0 3px 0 #4a2a14;font-size:11px;color:#fff;text-shadow:0 1px 2px #06182c}#liveBtns .tvBtn svg{position:absolute;top:-16px;left:-2px;width:48px;height:12px}
+#app.prepOpen #liveBtns,.manual.fighting #liveBtns{display:none}@media(max-height:495px){#app #liveBtns{top:44px;right:6px;display:flex}#app #liveBtns button{height:44px;margin:0}#app.prepOpen #liveBtns{display:flex}#app.manual.fighting #liveBtns{display:none}}
+.lvEnd{text-align:center;font-size:.9333rem;color:#dcebf5}.lvEnd b{color:var(--gold);font-size:1.0667rem}
+.lvCard{background:#1a3b59;border:1px solid #3f6582;border-radius:13px;overflow:hidden}#sheetBody>.lvCard+.lvCard{margin-top:9px}.lvCard header{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:2px 8px;padding:7px 11px;background:#234a6c}.lvCard h3{font-size:1.0667rem}.lvCard h3 small{color:#9ff0e2;font-weight:700}.lvCard header span{font-size:.8667rem;color:#dcebf5}.lvCard header b{font-size:1.0667rem;color:var(--gold);font-variant-numeric:tabular-nums}
+.lvCard ol,.lvList{list-style:none;margin:0;padding:0}.lvCard li,.lvList li{display:flex;align-items:center;gap:9px;min-height:40px;padding:3px 11px;border-top:1px solid #2c4a68}.lvCard li>i,.lvList li>i{min-width:22px;height:22px;padding:0 3px;border-radius:11px;justify-content:center;align-items:center;font-size:.8667rem;font-weight:800;background:#0b2038;color:#dcebf5}
+.lvCard li:nth-child(1):not(.none)>i{background:#ffcf5a;color:#3a2600}.lvCard li:nth-child(2):not(.none)>i{background:#d3dee8;color:#1c2b3a}.lvCard li:nth-child(3):not(.none)>i{background:#d99a66;color:#33190a}
+#sheetBody .lvCard img{width:46px;height:30px;object-fit:contain;flex:none}.lvCard li>span,.lvList li>span:not(.face){flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis}.lvCard li small{margin-left:6px;font-size:.8667rem;color:#c3d6e6}.lvCard li strong,.lvList strong{flex:none;text-align:right;font-variant-numeric:tabular-nums}.lvCard .none{color:var(--mute);font-size:.8667rem}.lvCard .me,.lvList .me{background:#17465a}.lvCard p{padding:6px 11px;font-size:.8667rem;color:#dcebf5;background:#0b2038}
+.lvList{background:#1a3b59;border:1px solid #3f6582;border-radius:13px;overflow:hidden}.lvList li{min-height:50px}.lvList li:first-child{border-top:0}.lvList.mine{border-color:#20c9ac}#sheet .lvList .face{width:36px;height:36px}.lvList .top>i{background:#ffcf5a;color:#3a2600}.lvList strong small{display:block;font-size:.8rem}
+.tv{max-width:430px;margin:auto}.tvAnt{display:block;width:120px;height:34px;margin:-4px auto -3px}.tvBody{background:linear-gradient(#b5713f,#7f4823);border:2px solid #4a2a14;border-radius:22px;padding:11px 11px 0;box-shadow:inset 0 2px 0 #e0a26d}
+.tvScreen{position:relative;overflow:hidden;height:clamp(330px,52dvh,410px);border-radius:15px;border:3px solid #1b1410;background:#1d5f9c;box-shadow:0 0 0 1px #e0a26d66}#sheet .tvScreen canvas{position:absolute;inset:0;width:100%;height:100%;border-radius:0;image-rendering:auto}
+.tvTop{position:absolute;inset:0 0 auto;display:flex;align-items:center;gap:7px;height:30px;padding:0 10px;background:#0a1c33d9;font-size:14px}.tvTop b{color:#ffe08a}.tvTop span{background:#d8372f;border-radius:4px;padding:0 5px;font-size:11px;font-weight:800}.tvTop time{margin-left:auto;font-size:12px;font-variant-numeric:tabular-nums}
+.tvW{position:absolute;width:108px;transform:translate(-50%,-50%);padding:4px 5px 5px;text-align:center;background:#0b2038e0;border:1px solid #9fc4de;border-radius:10px;line-height:1.3}.tvW b{font-size:12px;color:#ffe08a}.tvW div{display:flex;justify-content:center;align-items:center;gap:4px;font-size:15px}.tvW i{font-size:19px}.tvW small{display:block;font-size:10.5px;color:#e3eff8;letter-spacing:-.6px;white-space:nowrap}.tvW em{font-size:10.5px;color:#9fd8ff}
+.tvW[data-sea=I]{left:50%;top:22%}.tvW[data-sea=W]{left:21%;top:46%}.tvW[data-sea=E]{left:79%;top:46%}.tvW[data-sea=S]{left:79%;top:76%}.tvW[data-sea=J]{left:21%;top:76%}
+.tvNews{position:absolute;inset:auto 0 0;height:34px;display:flex;align-items:stretch;background:#081a31f2;border-top:2px solid #ffcf5a}.tvNews>b{flex:none;display:flex;align-items:center;padding:0 9px;background:#d8372f;font-size:13px;z-index:1}#ticker{flex:1;min-width:0;overflow:hidden}
+#ticker .run{display:flex;width:max-content;min-width:200%;height:100%;animation:tickerRun 30s linear infinite}#ticker .run>div{display:flex;align-items:center;min-width:50%;flex:none}@keyframes tickerRun{to{transform:translateX(-50%)}}.tick{white-space:nowrap;font-size:14px;padding:0 18px}.tick em{background:#ffcf5a;color:#3a2600;border-radius:4px;font-size:11px;padding:1px 5px;margin-right:6px}.tick b{color:#ffe08a}
+@media(prefers-reduced-motion:reduce){#ticker{overflow-x:auto}#ticker .run{animation:none;min-width:0}#ticker .run>div+div{display:none}}
+.tvFoot{display:flex;align-items:center;gap:8px;height:26px;padding:0 6px}.tvFoot i{width:13px;height:13px;border-radius:50%;background:#3a2010;border:2px solid #e0a26d}.tvFoot span{margin-left:auto;width:70px;height:8px;background:repeating-linear-gradient(90deg,#4a2a14 0 4px,transparent 4px 8px)}
 
 </style></head>
 <body>
@@ -294,6 +314,7 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
    
    <button id="help" data-act="help" aria-label="낚시 도움말">?</button>
    <button id="prepBtn" data-act="prep" aria-controls="prep"><i data-i="fish"></i></button><div id="prep" hidden></div>
+   <div id="liveBtns"><button data-act="champ" aria-label="챔피언쉽"><svg viewBox="0 0 24 24" fill="none" stroke="#ffd36b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="#ffd36b55" d="M7 3h10v6a5 5 0 0 1-10 0z"/><path d="M7 5H3.5c0 3.5 1.5 5 4 5M17 5h3.5c0 3.5-1.5 5-4 5M12 14v4M8 21h8M9.5 18h5"/></svg><span>챔피언쉽</span></button><button data-act="rank" aria-label="랭킹"><svg viewBox="0 0 24 24" fill="#68e6de55" stroke="#68e6de" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M9 4h6v17H9zM3 11h6v10H3zM15 14h6v7h-6z"/></svg><span>랭킹</span></button><button data-act="tv" class="tvBtn" aria-label="생생조과통"><svg viewBox="0 0 56 14" fill="none" stroke="#d3dee8" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M28 13 17 2M28 13 39 2"/></svg><span>생생<br>조과통</span></button></div>
    <div id="voyage" hidden></div>
    <div id="trophy"></div>
    <div id="fight"><div class="flex"><strong id="target"></strong><span id="hpText"></span></div><div class="meter"><div id="hp"></div></div><div class="flex"><b>줄 텐션</b><span id="advice"></span></div><div class="tension"><div id="safe"></div><i id="pointer"></i></div><div class="flex legend"><span>느슨함</span><span>적정</span><span>위험</span></div></div>
@@ -1174,7 +1195,7 @@ function catchRow(f,mode){
  return '<div class="row">'+t+(mode==='bag'?btn('수조','moveFish',f.key)+(f.lock?'<small>잠금</small>':btn(fmt(f.price)+'원<br>판매','sell',f.key,'goldBtn')):btn('쿨러로','toBag',f.key))+'</div>'
 }
 let page='',arg='',stack=[],region='I',book='I',qPlace='',qBook='',haveOnly=false,portraitChoice='f',pending=null,returnFocus;
-const titles={gear:'가방',record:'기록',settings:'설정',places:'국내 낚시 포인트',bag:'내 쿨러',dex:'물고기 도감',shop:'상점',tank:'내 수조',detail:'어종 정보',profile:'내 정보',odds:'입질 확률',help:'낚시 안내',cancel:'진행 중인 낚시',restore:'백업 불러오기',bulk:'판매 확인'};
+const titles={gear:'가방',record:'기록',settings:'설정',places:'국내 낚시 포인트',bag:'내 쿨러',dex:'물고기 도감',shop:'상점',tank:'내 수조',detail:'어종 정보',profile:'내 정보',odds:'입질 확률',help:'낚시 안내',champ:'챔피언쉽',rank:'랭킹',tv:'생생조과통',cancel:'진행 중인 낚시',restore:'백업 불러오기',bulk:'판매 확인'};
 function show(name,val='',back=false){
  if(!paused){
   returnFocus=document.activeElement;stack=[];infoGenre=false;gearTab='rod';kBrowse='';region='A';book=isFresh()?'I':'sea';qPlace='';qBook='';haveOnly=false
@@ -1187,7 +1208,7 @@ function show(name,val='',back=false){
  paused=true;setPressed(false);page=name;arg=val;
  if(name==='profile'&&!back){portraitChoice=S.gender;wardrobeChoice=S.costume}
  if((name==='shop'||name==='gear')&&!back&&KINDS[val])gearTab=val;
- $('veil').hidden=false;$('back').style.visibility=stack.length?'visible':'hidden';$('title').textContent=titles[name];refresh(false,focus);$('sheet').querySelector('[data-act=close]').focus({preventScroll:true})
+ $('veil').hidden=false;$('back').style.visibility=stack.length?'visible':'hidden';$('title').textContent=titles[name];refresh(false,focus);liveOpen(name);$('sheet').querySelector('[data-act=close]').focus({preventScroll:true})
 }
 function closeSheet(){
  kClose(false);paused=false;pending=null;page='';stack=[];$('veil').hidden=true;B.replaceChildren();paint();returnFocus?.focus?.({preventScroll:true})
@@ -1199,7 +1220,7 @@ function goBack(){
 }
 function refresh(keep=true,focus=false){
  let pos=keep?B.scrollTop:0;
- let render={places:placesView,gear:kitView,shop:shopView,profile:profileView,record:recordView,settings:settingsView,odds:oddsView,bag:bagView,dex:dexView,detail:detailView,help:helpView,tank:tankView};
+ let render={places:placesView,gear:kitView,shop:shopView,profile:profileView,record:recordView,settings:settingsView,odds:oddsView,bag:bagView,dex:dexView,detail:detailView,help:helpView,tank:tankView,champ:champView,rank:rankView,tv:tvView};
  if(render[page])B.innerHTML=render[page]();
  else if(page==='restore'){
  B.innerHTML='<p>'+escapeText(pending.nick)+' · Lv.'+pending.lv+' · '+pointName(pending.pt)+' · '+fmt(pending.gold)+'원</p><p>이 기기의 국내판 진행 상황을 백업 내용으로 교체합니다.</p>'+btn('불러오기','replace','','goldBtn wide')
@@ -1211,7 +1232,7 @@ function refresh(keep=true,focus=false){
  let x=$('query'),isPt=page==='places';x.value=isPt?qPlace:qBook;
  x.oninput=()=>{if(isPt)qPlace=x.value;else qBook=x.value;if(isPt)mapFit(mapPoints());else $('matches').innerHTML=bookRows()}
  }
- if(page==='tank')drawTank();if(page==='places')mapMount(focus)
+ liveMount();if(page==='tank')drawTank();if(page==='places')mapMount(focus)
 }
 const pointName=id=>byPt.get(id)?.n||'';
 const searchHtml=s=>'<input type="search" id="query" placeholder="'+s+'" aria-label="'+s+'">';
@@ -1342,7 +1363,7 @@ $('app').addEventListener('click',e=>{
  let k=b.dataset.act,v=b.dataset.val;
  if(gearAct(k,v))return;
  if(k==='gear'&&v==='bait'&&!stock())k='shop'; // 미끼가 떨어졌으면 바로 보충 화면으로
- if(['bag','tank','dex','profile','settings','shop','odds','trip','places','detail','bulk','help','gear'].includes(k)){show(k,v);return}
+ if(['bag','tank','dex','profile','settings','shop','odds','trip','places','detail','bulk','help','gear','champ','rank','tv'].includes(k)){show(k,v);return}
  if(k==='mode')chooseMode();
 
  else if(k==='costume'){wardrobeChoice=+v;$('dress').innerHTML=dressView()}

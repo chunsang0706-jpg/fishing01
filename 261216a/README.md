@@ -16,6 +16,7 @@
 | `js/gearart.js` | 장비 152종 그림. 이미지 파일 없이 SVG로 그립니다. `gearArt(종류, id)`, 그림이 없으면 기본 그림을 쓰고 `gearArtMissing`에 남깁니다. |
 | `js/myinfo.js` | 내 정보(장비·가방·기록 탭의 상단, 장비·기록 화면)와 메인 화면의 준비 요약. 접기·간단히 보기 설정은 이 기기의 `mulbit.ui`에만 저장합니다. |
 | `js/gearui.js` | 가방(`kitView`)·상점(`shopView`) 화면, 7단계 등급 이름(`TIERS`), 비교 창, 구매·장착 처리(`kTrade`) |
+| `js/live.js` | 챔피언쉽, 랭킹, 생생조과통 화면 |
 | `js/sound.js` | 파도·강물·비·바람·새·릴 소리(Web Audio 합성, 음원 파일 없음)와 진동 |
 | `js/auth.js`, `css/auth.css` | 로그인 페이지 동작과 스타일 |
 | `vendor/supabase.js` | supabase-js 2.120.1 UMD 빌드 |
@@ -112,7 +113,17 @@ cd 261216a && python3 -m http.server 8000
 - 저장본에 더한 항목은 즐겨찾기 `S.fav`(예: `rod-1003`) 하나입니다. 없으면 빈 목록으로 봅니다. 서버 표는 바뀌지 않았습니다.
 - 새 장비를 넣을 때는 `DB.gear`와 `js/gearart.js`에 같은 ID로 추가하고 아래 테스트로 누락을 확인하세요.
 
+## 2026-12-28 챔피언쉽·랭킹·생생조과통
+
+- 메인과 수동낚시 화면 오른쪽에 버튼 3개가 있습니다. 수동 파이팅 중에는 숨깁니다. 화면을 열어 둔 동안 5초마다 새로 읽습니다(`js/live.js`).
+- 챔피언쉽: 5개 지역(동해·서해·남해·제주·민물)마다 잡은 물고기 판매가의 0.01%가 상금으로 쌓입니다. 잡은 사람의 판매금에서 떼지 않습니다. 한 주는 한국 시간 월요일 0시부터이고, 그 주에 가장 무거운 한 마리를 잡은 사람이 그 지역 상금을 모두 받습니다(원 단위 올림, 무게가 같으면 먼저 잡은 사람). 순위에는 사람마다 가장 무거운 한 마리만 올라갑니다.
+- 적립률 바꾸기: `update public.championship_settings set rate = 0.01;` (1%). 그 주 전체에 새 비율이 적용됩니다.
+- 집계는 서버가 `play_logs`의 `catch` 이벤트에서 합니다. `fish_limits`의 어종별 한계를 넘는 무게·가격은 순위와 상금에서 뺍니다. 어종이나 크기·가격을 바꾸면 이 표도 바꿔야 합니다(`tests/live.test.mjs`가 확인).
+- 정산은 pg_cron `championship-settle`이 매시 1분에 끝난 주만 처리합니다. 게임은 접속할 때 `my_championship_prizes`로 상금을 받고, 마지막으로 받은 번호(`S.prizeId`)를 돈과 함께 저장해 한 번만 지급합니다.
+- 랭킹: `game_saves.lv`, `xp`(저장할 때 트리거가 채움)로 매깁니다. 진행 상황은 브라우저가 저장하므로 레벨은 서버가 검증한 값이 아닙니다.
+- 생생조과통: 지역 안 포인트들의 `point_weather`를 묶어 보여주고, 최근 대물 10마리(`big_catches`)가 자막으로 지나갑니다.
+
 ```bash
 # Node 20 이상과 Playwright(Chromium)가 필요합니다. 모의 계정만 쓰고 실제 서버에는 접속하지 않습니다.
-node --test tests/gear.test.mjs tests/info.test.mjs
+node --test tests/gear.test.mjs tests/info.test.mjs tests/live.test.mjs
 ```

@@ -58,7 +58,9 @@
       }
     }
     ready = true;
+    window.mulbitUpload = upload;
     upload();
+    window.dispatchEvent(new Event('mulbit:ready'));
   }
   start();
 })();
