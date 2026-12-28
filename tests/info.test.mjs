@@ -14,6 +14,7 @@ async function game(opts, run) {
 }
 const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
 const act = (p, name, val) => p.locator('#sheet [data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click();
+const pick = async (p, key) => { const w = '[data-act=kWater][data-val=' + (key[1] || (('UD').includes(key[0]) ? 'r' : 'o')) + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
 const at = p => p.evaluate(() => page + ':' + gearTab);
 
 test('진입: 프로필은 내 정보, 톱니는 설정, 장비·미끼 버튼은 가방의 해당 종류', () => game({}, async p => {
@@ -34,11 +35,12 @@ test('장비 탭: 실제 세팅과 같은 값, 각 행은 가방의 해당 종�
   for (const k of ['rod', 'reel', 'line', 'bait', 'cool']) { await act(p, 'kKindGo', k); assert.equal(await at(p), 'gear:' + k); await act(p, 'kMode', 'profile'); }
 }));
 
-test('대낚시는 릴이 필요 없음으로 표시, 낚시법 변경은 이곳에서 가능한 것만', () => game({}, async p => {
+test('대낚시는 릴이 필요 없음으로 표시, 장르 변경은 선택창에서 이곳에서 가능한 것만', () => game({}, async p => {
   await p.evaluate(() => show('profile')); assert.match(await p.locator('.kOff').textContent(), /릴.*필요 없음/); assert.equal(await p.locator('[data-act=kKindGo][data-val=reel]').count(), 0);
-  const was = await state(p); await act(p, 'kGenre'); assert.deepEqual(await p.locator('[data-act=kSetGenre]').evaluateAll(l => l.map(x => x.dataset.val)), ['D', 'U', 'Wr']);
-  await act(p, 'kGenre'); assert.deepEqual(await state(p), was, '펼치고 접기만 하면 그대로'); await act(p, 'kGenre'); await act(p, 'kSetGenre', 'Wr');
-  const s = await state(p); assert.equal(s.genre, 'W'); assert.equal(s.gold, was.gold); assert.match(await p.locator('.kGenre').textContent(), /원투낚시 · 민물/); assert.equal(await p.locator('.kOff').count(), 0);
+  const was = await state(p); await act(p, 'genreSheet'); assert.deepEqual(await p.locator('.gCell:not(.far)').evaluateAll(l => l.map(x => x.dataset.val)), ['D', 'U', 'Wr']);
+  await p.locator('.bBox header button').click(); assert.deepEqual(await state(p), was, '열고 닫기만 하면 그대로'); await p.waitForSelector('.bSheet', { state: 'detached' });
+  await act(p, 'genreSheet'); await p.locator('.gCell[data-val=Wr]').click(); await p.locator('[data-act=gApply]').click();
+  const s = await state(p); assert.equal(s.genre, 'W'); assert.equal(s.gold, was.gold); assert.match(await p.locator('.kGenre').textContent(), /민물 원투낚시/); assert.equal(await p.locator('.kOff').count(), 0);
 }));
 
 test('기록 탭: 저장된 횟수와 도감 진행률, 도감 바로가기', () => game({}, async p => {
@@ -89,15 +91,15 @@ test('상점 분류와 조건: 소재·규격·필터 개수·초기화가 실�
   await act(p, 'kFilter'); await act(p, 'kToggle', 'afford'); await act(p, 'kToggle', 'unowned'); assert.match(await p.locator('.kFilter').textContent(), /필터 2/); await p.locator('#kDrawer .goldBtn').click();
   const l = await names(); assert.ok(l.length > 5 && l.length < 24); assert.ok(!l.includes('PE 1호')); assert.equal(await p.evaluate(() => document.activeElement.className.includes('kFilter')), true);
   await act(p, 'kFilter'); await act(p, 'kClear'); await p.keyboard.press('Escape'); assert.equal((await names()).length, 24); assert.equal(await p.locator('.kFilter').textContent(), '필터');
-  await act(p, 'kKind', 'rod'); await p.selectOption('[data-k=genre]', 'L'); await act(p, 'kKind', 'reel');
+  await act(p, 'kKind', 'rod'); await pick(p, 'L'); await act(p, 'kKind', 'reel');
   const sizes = await p.locator('[data-k=size] option').evaluateAll(x => x.map(o => o.value)); assert.deepEqual(sizes, ['', '3000', '150', '8000']);
-  await p.selectOption('[data-k=size]', '8000'); assert.equal((await names()).length, 5); await p.selectOption('[data-k=genre]', 'B'); assert.equal((await names()).length, 10, '없는 규격 조건은 남지 않음');
+  await p.selectOption('[data-k=size]', '8000'); assert.equal((await names()).length, 5); await pick(p, 'B'); assert.equal((await names()).length, 10, '없는 규격 조건은 남지 않음');
   await act(p, 'kKind', 'cool'); await act(p, 'kSort', 'power'); assert.equal((await names())[0], '고급 진공 쿨러'); await act(p, 'kSort', 'price'); assert.equal((await names())[0], '기본 아이스박스'); await act(p, 'kGroup'); assert.equal(await at(p), 'shop:reel', '장비로 돌아오면 보던 종류');
   assert.deepEqual(await state(p), was);
 }));
 
 test('줄 비교 기준 낚시법: 필터에서 바꾸면 비교창과 장착 대상에 적용', () => game({}, async p => {
-  await p.evaluate(() => show('shop', 'line')); await act(p, 'kFilter'); await p.selectOption('#kDrawer [data-k=genre]', 'Wo'); assert.ok(await p.locator('#kDrawer').isVisible()); await p.keyboard.press('Escape');
+  await p.evaluate(() => show('shop', 'line')); await act(p, 'kFilter'); await act(p, 'kLineFor', 'Wo'); assert.ok(await p.locator('#kDrawer').isVisible()); await p.keyboard.press('Escape');
   await act(p, 'kPick', 6); assert.match(await p.locator('#kDrawer').textContent(), /적용할 낚시법 · 원투낚시 · 바다/); await act(p, 'kBuyWear');
   const s = await state(p); assert.equal(s.gold, 1000); assert.equal(s.sets.Wo.line, 6); assert.equal(s.sets.Wr.line, 6); assert.equal(s.sets.D.line, 0);
 }));
@@ -128,7 +130,7 @@ test('입질 확률: 정렬·표시 %·막대 길이 기준, 어종 없음·1종
 
 test('화면: 내 정보·기록·설정·필터에서 가로 넘침과 작은 터치 영역 없음, 글자 200% 포함', async () => {
   for (const [width, height] of [[375, 667], [390, 844], [430, 932], [320, 640]]) await game({ width, height }, async p => {
-    for (const big of [false, true]) for (const [pg, kind, more] of [['profile', ''], ['record', ''], ['settings', ''], ['gear', 'rod'], ['gear', 'line'], ['gear', 'cool'], ['shop', 'reel'], ['shop', 'bait'], ['shop', 'cool'], ['shop', 'line', 'kFilter'], ['profile', '', 'kGenre']]) {
+    for (const big of [false, true]) for (const [pg, kind, more] of [['profile', ''], ['record', ''], ['settings', ''], ['gear', 'rod'], ['gear', 'line'], ['gear', 'cool'], ['shop', 'reel'], ['shop', 'bait'], ['shop', 'cool'], ['shop', 'line', 'kFilter'], ['gear', 'bait']]) {
       const r = await p.evaluate(([pg, kind, more, big]) => {
         closeSheet(); document.documentElement.style.fontSize = big ? '30px' : ''; S.genre = 'U'; S.own.line = K.line.map(a => a.id); S.own.cool = [0, 1]; show(pg, kind); if (more) gearAct(more);
         const seen = [...document.querySelectorAll('#sheet *')].filter(x => !x.closest('.sr') && x.id !== 'title' && x.getBoundingClientRect().width);
