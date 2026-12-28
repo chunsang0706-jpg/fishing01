@@ -18,13 +18,13 @@ const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.pa
 const act = async (p, name, val) => { await p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click(); };
 // 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 장르는 줄·쿨러가 아닌 탭에서 수역과 장르 탭으로 고릅니다.
 const kindTab = async (p, kind) => { if (await p.locator('.kGroups').count() && kind !== 'bait' && kind !== 'cool' && !await p.locator('.kKinds').count()) await act(p, 'kGroup'); return p.locator('[data-act=kKind][data-val=' + kind + ']'); };
-const pick = async (p, key) => { const w = '[data-act=kWater][data-val=' + (key[1] || (('UD').includes(key[0]) ? 'r' : 'o')) + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
+const pick = async (p, key) => { const w = '[data-act=kZone][data-val=' + (/^(D|U|Wr)$/.test(key) ? 'fresh' : 'BTJ'.includes(key[0]) ? 'boat' : 'land') + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
 const genre = async (p, key) => { if (!await p.locator('.gTabs').count()) await (await kindTab(p, 'rod')).click(); await pick(p, key); };
 const calm = p => p.waitForTimeout(470); // 연타 방지 시간
 const TIER = ['T1 베이직', 'T2 스탠다드', 'T3 어드밴스', 'T4 프로', 'T5 엘리트'];
 
-test('CSV 152종: ID·이름·등급·장르·수역이 데이터와 같고 그림이 모두 있음', () => game({}, async p => {
-  const [head, ...rows] = readFileSync(new URL('./fixtures/mulbit-items.csv', import.meta.url), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(','));
+test('CSV 137종: ID·이름·등급·장르·수역이 데이터와 같고 그림이 모두 있음', () => game({}, async p => {
+  const [head, ...rows] = readFileSync(new URL('./fixtures/mulbit-items-137.csv', import.meta.url), 'utf8').replace(/^\uFEFF/, '').trim().split(/\r?\n/).map(l => l.split(','));
   const items = await p.evaluate(async () => {
     const out = [];
     for (const [k, l] of Object.entries(DB.gear)) for (const a of l) {
@@ -34,15 +34,15 @@ test('CSV 152종: ID·이름·등급·장르·수역이 데이터와 같고 그�
     }
     return { out, missing: [...gearArtMissing] };
   });
-  assert.equal(rows.length, 152); assert.equal(head[0], '이미지 키'); assert.deepEqual(items.missing, []);
+  assert.equal(rows.length, 137); assert.equal(head[0], '이미지 키'); assert.deepEqual(items.missing, []);
   const by = new Map(items.out.map(a => [a.key, a]));
-  assert.equal(by.size, 152);
+  assert.equal(by.size, 137);
   for (const [key, , id, name, tier, fit, water] of rows) {
     const a = by.get(key); assert.ok(a, key);
     assert.deepEqual([a.name, a.tier == null ? '' : TIER[a.tier], a.fit, a.water], [name, tier, fit, water], key); assert.ok(key.endsWith('-' + id)); assert.ok(a.w > 0);
   }
-  assert.equal(new Set(items.out.map(a => a.src)).size, 152, '같은 그림을 나눠 쓰는 아이템 없음');
-  assert.equal(items.out.filter(a => a.tier != null).length, 75);
+  assert.equal(new Set(items.out.map(a => a.src)).size, 137, '같은 그림을 나눠 쓰는 아이템 없음');
+  assert.equal(items.out.filter(a => a.tier != null).length, 60);
 }));
 
 test('등급: T1~T5만 노출하고 T6·T7은 정의만 있음', () => game({}, async p => {
@@ -58,7 +58,7 @@ test('등급: T1~T5만 노출하고 T6·T7은 정의만 있음', () => game({}, 
 
 // 개편 전 버전이 남긴 모양 그대로의 저장본 (fav 없음)
 const oldSave = p => p.evaluate(() => { const s = fresh(); Object.assign(s, { nick: '테스트', gold: 123456, lv: 7, cool: 1, count: 3, serial: 3, played: 999, snd2: 1, sound: false, vib: false });
-  s.own.rod.push(1004, 1023); s.own.reel.push(2013); s.own.line.push(1, 101); s.own.cool.push(1); s.sets.U.rod = 1004; s.sets.Wo.reel = s.sets.Wr.reel = 2013; s.sets.D.line = 101; s.inv[43] = 0; s.inv[9] = 777;
+  s.own.rod.push(1004, 1023); s.own.reel = [2100, 2110, 2120, 2123]; s.own.line.push(1, 101); s.own.cool.push(1); s.sets.U.rod = 1004; s.sets.Wo.reel = s.sets.Wr.reel = 2123; s.sets.D.line = 101; s.inv[43] = 0; s.inv[9] = 777;
   s.dex = { 0: { n: 2, best: 40.5, w: 1.2 } }; s.bag = [{ id: 0, w: 1.2, len: 40.5, big: false, semi: true, price: 200, pt: 'river0', key: 1, lock: true }]; s.tank = [{ id: 1, w: .2, len: 20, price: 50, pt: 'river0', key: 2 }]; return s; });
 test('기존 저장본: 로컬·클라우드 복원 후 소유·돈·세팅·미끼·도감·쿨러 유지', () => game({}, async p0 => {
   const save = await oldSave(p0), keep = s => Object.fromEntries(['own', 'gold', 'lv', 'sets', 'inv', 'dex', 'cool', 'bag', 'tank', 'genre', 'pt', 'gear2'].map(k => [k, s[k]]));
@@ -107,7 +107,7 @@ test('낚시법 변경은 가능한 장소에서만, 포인트 보기는 가능�
 test('추천순: 기준 계정 PE 1호에서 첫 상품들이 하락 표시가 아님', () => game({}, async p => {
   await p.evaluate(() => show('shop', 'line'));
   const l = await p.locator('.kItem').evaluateAll(x => x.slice(0, 5).map(e => [e.querySelector('b').textContent.replace('추천 ', ''), !!e.querySelector('.kDown')]));
-  assert.deepEqual(l.slice(0, 4), [['나일론 6호', false], ['PE 1.5호', false], ['나일론 8호', false], ['PE 2호', false]]);
+  assert.deepEqual(l.slice(0, 3), [['나일론 4호', false], ['PE 0.8호', false], ['여울 카본 3호', false]]); // 6 kg 낚싯대의 한계를 지키면서 입질이 빠른 줄
   assert.equal(await p.locator('.kRec').count(), 1);
 }));
 
@@ -169,16 +169,14 @@ test('미끼 소진: 메인에서 보충 화면으로, 무료 10개는 기본 �
   await p.waitForFunction(() => ['cast', 'wait', 'bite'].includes(phase)); await p.click('#baitBtn'); assert.equal(await p.evaluate(() => page + gearTab), 'gearbait');
 }));
 
-test('입질 시간: 기존 식과 같고 2~8초로 제한, 미리보기는 난수·미끼를 쓰지 않음', () => game({}, async p => {
+test('미리보기는 난수·미끼를 쓰지 않고 같은 장비는 같음으로 표시', () => game({}, async p => {
   const r = await p.evaluate(() => {
-    let bad = 0, out = 0; const old = (u, rod, reel, line, g) => { const speed = g === 'D' ? 1 : (reel.ws || 1); return clamp((3.8 + u * 3.1) * (rod.sec / 50) ** .62 * speed / (line.bite || 1), 2, 8); };
-    for (const rod of K.rod) for (const reel of K.reel) for (const line of K.line) for (const u of [0, .37, 1]) { const x = biteWait(u, rod, reel, line, rod.fit), y = old(u, rod, reel, line, rod.fit); if (x !== y) bad++; if (x < 2 || x > 8) out++; }
     let calls = 0; const rnd = Math.random; Math.random = () => (calls++, rnd()); const inv = JSON.stringify(S.inv);
-    const v = kView(), same = kStats('line', get('line', 0), v).map((x, i) => kChange(kStats('line', get('line', 0), v)[i], x)), fast = kChange(...[0, 101].map(i => kStats('line', get('line', i), v).find(x => /대기/.test(x.n))));
+    const v = kView(), same = kStats('line', get('line', 0), v).map((x, i) => kChange(kStats('line', get('line', 0), v)[i], x)), fast = kChange(...[0, 101].map(i => kStats('line', get('line', i), v).find(x => /예상 입질/.test(x.n))));
     show('shop', 'line'); gearAct('kPick', '101'); gearAct('kClose'); gearAct('kKind', 'bait'); gearAct('kPick', '43'); Math.random = rnd;
-    return { bad, out, calls, inv: inv === JSON.stringify(S.inv), same, fast };
+    return { calls, inv: inv === JSON.stringify(S.inv), same, fast };
   });
-  assert.equal(r.bad, 0); assert.equal(r.out, 0); assert.equal(r.calls, 0); assert.ok(r.inv); assert.ok(r.same.every(x => /같음/.test(x))); assert.match(r.fast, /kUp.*▼.*빠름/);
+  assert.equal(r.calls, 0); assert.ok(r.inv); assert.ok(r.same.every(x => /같음/.test(x)), r.same.join()); assert.match(r.fast, /kUp.*▼.*빠름/);
 }));
 
 test('즐겨찾기·필터·목록 위치·초점 복귀', () => game({ height: 667, width: 375 }, async p => {

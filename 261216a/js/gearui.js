@@ -1,5 +1,5 @@
 // 가방과 상점: 장비 등급 표기, 목록, 비교창, 구매와 장착. 내 정보 화면은 js/myinfo.js에 있습니다.
-// game.html의 상태(S, K, page, gearTab ...)와 계산 함수(biteWait, rigPower, odds ...)를 함께 씁니다.
+// game.html의 상태(S, K, page, gearTab ...)와 계산 함수(odds ...), js/balance.js의 장비 계산을 함께 씁니다.
 
 // ---- 장비 등급 (A안): 이름·표시 코드·색의 원본은 여기 한 곳입니다. 저장 데이터에는 숫자 tier만 있습니다. ----
 // 마스터와 시그니처는 표시 정의만 준비해 둔 등급입니다. 판매하거나 화면에 미리 보여주지 않습니다.
@@ -21,21 +21,21 @@ const kUI = (() => { try { return { ...JSON.parse(localStorage.getItem('mulbit.u
 function kSetUI(k, v) { kUI[k] = v; try { localStorage.setItem('mulbit.ui', JSON.stringify(kUI)); } catch {} }
 const kMemo = {}, kSpots = {};  // 탭별 필터·정렬과 목록 위치 (게임을 켜 둔 동안 유지)
 
-// 둘러보는 장르. 탐색만으로는 S를 바꾸지 않습니다. 장르 하나를 보는 화면(kAt)과 수역 전체를 보는 화면(all)이 있습니다.
-const kAt = key => ({ key, g: key[0], w: keyWater(key), cur: key === nowKey(), here: genreHere(key) });
+// 둘러보는 장르. 탐색만으로는 S를 바꾸지 않습니다. 장르 하나를 보는 화면(kAt)과 권역 전체를 보는 화면(all)이 있습니다.
+const kAt = key => ({ key, g: key[0], w: keyWater(key), z: zoneNow(), cur: key === nowKey(), here: genreHere(key) });
 function kView() {
   // 줄과 쿨러는 장르로 나누지 않으므로 전체 대신 지금 낚시 중인 세팅과 비교합니다.
-  if (isBrowse(kBrowse)) { if (S.sets[kBrowse]) return kAt(kBrowse); if (gearTab !== 'line' && gearTab !== 'cool') return { key: kBrowse, g: '', w: kBrowse[1], all: true, cur: false, here: kBrowse[1] === type() }; }
+  if (isBrowse(kBrowse)) { if (S.sets[kBrowse]) return kAt(kBrowse); if (gearTab !== 'line' && gearTab !== 'cool') { const z = kBrowse.slice(1); return { key: kBrowse, g: '', w: z === 'fresh' ? 'r' : 'o', z, all: true, cur: false, here: z === placeKind(point()) }; } }
   return kAt(nowKey());
 }
 const kGenreName = key => DB.gen[key[0]] + (key[1] ? ' · ' + WATERS[key[1]] : '');
 const kKeys = () => genreKeys();
-const kFits = (k, a, v) => v.all ? genreKeys(v.w).some(x => kFits(k, a, kAt(x))) : k === 'rod' ? fits(a, v.g) : k === 'reel' ? !noReel(v.g) && reelFits(a, v.g) : k === 'bait' ? a.water === v.w && a.g.includes(v.g) : true;
+const kFits = (k, a, v) => v.all ? zoneKeys(v.z).some(x => kFits(k, a, kAt(x))) : k === 'rod' ? fits(a, v.g) : k === 'reel' ? !noReel(v.g) && reelFits(a, v.g) : k === 'bait' ? a.water === v.w && a.g.includes(v.g) : true;
 // 전체 보기에서 상품 하나를 비교·장착할 장르: 지금 낚시 중인 장르, 그 상품을 쓰고 있는 장르, 맞는 첫 장르 순서
 function kAim(k, a, v) {
   if (!v.all) return v;
-  const l = genreKeys(v.w).map(kAt).filter(x => kFits(k, a, x));
-  return l.find(x => x.cur) || l.find(x => S.sets[x.key][k] === a.id) || l[0] || kAt(genreKeys(v.w)[0]);
+  const l = zoneKeys(v.z).map(kAt).filter(x => kFits(k, a, x));
+  return l.find(x => x.cur) || l.find(x => S.sets[x.key][k] === a.id) || l[0] || kAt(zoneKeys(v.z)[0]);
 }
 const kWorn = (k, v) => k === 'cool' ? cool() : get(k, S.sets[v.key][k]);
 const kStock = a => S.inv[a.id] || 0;
@@ -46,9 +46,8 @@ const kMem = () => kMemo[page + gearTab] ??= { filter: 'fit', sort: page === 'sh
 const kTile = () => page + gearTab + kView().key;
 // 줄 소재. 모노 줄은 나일론으로 묶습니다.
 const kMat = a => /PE/.test(a.n) ? 'PE' : /카본/.test(a.n) ? '카본' : '나일론';
-const kSizeOf = (a, v) => String(reelSize(a, kAim('reel', a, v).g));
-const kSizes = v => [...new Set(K.reel.filter(a => kFits('reel', a, v)).map(a => kSizeOf(a, v)))];
-// 지금 걸려 있는 상점 조건. 목록 위에 보이는 소재·규격도 함께 셉니다.
+const kSizes = v => Object.keys(REEL_SIZE).filter(z => K.reel.some(a => a.size === z && kFits('reel', a, v)));
+// 지금 걸려 있는 상점 조건. 목록 위에 보이는 소재·크기도 함께 셉니다.
 function kFilters(v) {
   const k = gearTab, m = kMem();
   return { mat: k === 'line' ? m.mat : '', size: k === 'reel' && kSizes(v).includes(m.size) ? m.size : '', afford: m.afford, unowned: m.unowned };
@@ -56,48 +55,66 @@ function kFilters(v) {
 const starred = (k, id) => (S.fav || []).includes(k + '-' + id);
 
 // ---- 수치 ----
-const sec1 = n => n.toFixed(1);
+const sec1 = n => n.toFixed(1), kgText = n => +n.toFixed(1) + ' kg';
 // 다른 장비는 그대로 두고 k만 a로 바꿨을 때의 채비
 function kRig(k, a, v) { const r = { rod: kWorn('rod', v), reel: kWorn('reel', v), line: kWorn('line', v) }; if (r[k]) r[k] = a; return r; }
-function kWait(k, a, v) { const r = kRig(k, a, v); return [0, 1].map(u => biteWait(u, r.rod, r.reel, r.line, v.g)); }
-// 추천순에 쓰는 원래 수치. dir 1은 클수록, -1은 작을수록 좋음
-function kRaw(k, a) {
-  return k === 'rod' ? [[a.cap, 1], [a.sec, -1]] : k === 'reel' ? [[a.pw, 1], [a.m, -1], [a.ws, -1]] : k === 'line' ? [[a.lb, 1], [a.m, 1], [a.bite, 1]] : k === 'cool' ? [[a.c, 1]] : [];
+const kKit = (k, a, v) => { const r = kRig(k, a, v); return kitStats(r.rod, r.reel, r.line, v.g); };
+// 추천순에 쓰는 수치. 실제 채비에 반영되는 값이라, 다른 장비가 한계인 중량 증가는 개선으로 치지 않습니다. dir 1은 클수록, -1은 작을수록 좋음
+function kRaw(k, a, v) {
+  if (k === 'cool') return [[a.c, 1]];
+  if (k === 'bait') return [];
+  const x = kKit(k, a, v); return [[x.ctl, 1], [x.kg, 1], [x.avg, -1]];
 }
 // 비교표 한 줄: n 이름, v 비교값, t 표시, dir 좋은 방향(0이면 우열 없음), d 차이 표시
 function kStats(k, a, v) {
   const num = (n, val, unit = '', digits = 0, pre = '') => ({ n, v: val, t: pre + (digits ? val.toFixed(digits) : fmt(val)) + unit, dir: 1, d: x => (digits ? x.toFixed(digits) : fmt(x)) + unit });
   if (k === 'cool') return [num('최대 보관', a.c, '마리'), num('지금 바꾸면 남는 공간', a.c - S.bag.length, '마리')];
   if (k === 'bait') return [];
-  const w = kWait(k, a, v), r = kRig(k, a, v);
-  const wait = { n: '예상 입질 대기', v: (w[0] + w[1]) / 2, t: sec1(w[0]) + '~' + sec1(w[1]) + '초', dir: -1, d: x => sec1(x) + '초' };
-  const power = num('채비 전체 힘', rigPower(r.rod, r.reel, r.line, v.g), '', 1);
-  if (k === 'rod') return [num('힘', a.cap), wait, power];
-  if (k === 'reel') return [num('힘 배율', a.pw, '', 2, '×'), num('제어', 100 * (1 - a.m), '%'), wait, power, { n: '규격', v: 0, t: String(reelSize(a, v.g)), dir: 0 }];
-  return [num('강도', a.lb, ' lb'), num('힘 배율', a.m, '', 2, '×'), num('입질 지수', a.bite, '', 2), wait, power];
+  const x = kKit(k, a, v), wear = kWorn(k, v), pct = { n: '입질 대기', v: a.wait, t: a.wait ? Math.abs(a.wait) + '% ' + (a.wait < 0 ? '단축' : '증가') : '변화 없음', dir: -1, d: n => n + '%p' };
+  const ctl = num('종합 제어력', x.ctl, ' / 100'), wait = { n: '예상 입질 대기', v: x.avg, t: '평균 ' + sec1(x.avg) + '초', dir: -1, d: n => sec1(n) + '초' };
+  const kg = { ...num('종합 권장 중량', x.kg), t: x.kg + ' kg', d: kgText, note: k !== 'reel' && a.kg !== wear.kg && x.kg === kKit(k, wear, v).kg && x.neck && x.neck !== k ? KINDS[x.neck] + ' 한계로 동일' : '' };
+  ctl.d = n => fmt(n);
+  if (k === 'rod') return [num('제어력', a.ctl), { ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, ctl, kg];
+  if (k === 'reel') return [{ n: '크기', v: 0, t: reelSize(a), dir: 0 }, num('제어력', a.ctl), pct, ctl, wait];
+  return [{ ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, pct, kg, wait];
 }
 function kChange(cur, next) {
+  if (next.note) return '<span class="kSame">' + next.note + '</span>';
   const diff = next.v - cur.v, text = next.dir ? next.d(Math.abs(diff)) : '';
   if (!next.dir) return cur.t === next.t ? '' : '<span class="kSame">다름</span>';
   if (Math.abs(diff) < 1e-9 || !/[1-9]/.test(text)) return '<span class="kSame">같음</span>';
   const good = diff * next.dir > 0;
   return '<span class="' + (good ? 'kUp' : 'kDown') + '">' + (diff > 0 ? '▲ ' : '▼ ') + text + (next.dir < 0 ? diff < 0 ? ' 빠름' : ' 느림' : '') + '</span>';
 }
+// 비교표 아래의 설명: 대기 범위와 한계가 되는 장비, 규격
+function kFacts(k, a, v) {
+  if (k === 'cool') return '';
+  const x = kKit(k, a, v), t = [];
+  if (k !== 'reel') t.push((x.neck ? '이 채비의 권장 중량은 ' + josa(KINDS[x.neck], '이', '가') + ' 한계예요.' : '낚싯대와 줄의 권장 중량이 같아요.') + ' 더 무거운 물고기도 도전할 수 있어요.');
+  if (k !== 'rod') t.push('이 장비의 효과는 ' + waitWord(a.wait) + '. 입질 대기는 ' + sec1(x.lo) + '~' + sec1(x.hi) + '초 사이예요. 어종별 입질 비중은 바뀌지 않아요.');
+  if (k === 'line') t.push('규격 ' + a.n.split(' ').pop() + ' · ' + a.lb + ' lb (권장 중량은 게임 안의 기준이에요)');
+  return '<p class="note">' + t.join('<br>') + '</p>';
+}
 // 목록에 짧게 보여줄 수치
-const kMain = (k, a, v) => k === 'rod' ? '힘 ' + a.cap : k === 'reel' ? '규격 ' + reelSize(a, v.g) : k === 'line' ? a.lb + ' lb' : k === 'cool' ? '최대 ' + a.c + '마리' : '×' + fmt(kStock(a));
-// 목록에 보여줄 현재 장비와의 차이. 낚싯대는 힘과 대기, 나머지는 대표 수치 하나이고 나빠지는 수치가 있으면 덧붙입니다.
+const waitShort = p => '대기 ' + (p > 0 ? '+' : p < 0 ? '−' : '') + Math.abs(p) + '%';
+const kMain = (k, a, v) => k === 'rod' ? '제어 ' + a.ctl + ' · ' + a.kg + ' kg' : k === 'reel' ? reelSize(a) + ' · 제어 ' + a.ctl + ' · ' + waitShort(a.wait) : k === 'line' ? a.kg + ' kg · ' + waitShort(a.wait) : k === 'cool' ? '최대 ' + a.c + '마리' : '×' + fmt(kStock(a));
+// 폭이 좁은 곳에 쓰는 대표 수치
+const kBrief = (k, a) => k === 'rod' ? a.kg + ' kg' : k === 'reel' ? reelSize(a) + ' · 제어 ' + a.ctl : kMain(k, a);
+// 목록에 보여줄 현재 장비와의 차이. 실제 채비에 반영되는 값이라, 다른 장비가 한계면 중량은 동일로 나옵니다.
 function kHint(k, a, v, w) {
   if (k === 'bait' || a.id === w.id || !kFits(k, a, v)) return '';
   const list = [], add = (n, x, text) => { if (Math.abs(x) > 1e-9 && /[1-9]/.test(text)) list.push({ up: x > 0, t: n + ' ' + text }); };
-  const plus = (x, unit = '', d = 0) => (x > 0 ? '+' : '−') + (d ? Math.abs(x).toFixed(d) : fmt(Math.abs(x))) + unit;
-  if (k === 'rod') add('힘', a.cap - w.cap, plus(a.cap - w.cap));
-  if (k === 'reel') { add('제어', w.m - a.m, plus(100 * (w.m - a.m), '%')); add('힘 배율', a.pw - w.pw, plus(a.pw - w.pw, '', 2)); }
-  if (k === 'line') add('강도', a.lb - w.lb, plus(a.lb - w.lb, ' lb'));
+  const plus = (x, unit = '') => (x > 0 ? '+' : '−') + fmt(Math.abs(x)) + unit;
   if (k === 'cool') add('보관', a.c - w.c, plus(a.c - w.c, '마리'));
-  else { const x = kWait(k, a, v), y = kWait(k, w, v), s = (y[0] + y[1] - x[0] - x[1]) / 2; add('대기', s, sec1(Math.abs(s)) + '초 ' + (s > 0 ? '빠름' : '느림')); }
+  else {
+    const x = kKit(k, a, v), y = kKit(k, w, v), s = y.avg - x.avg, same = k !== 'reel' && a.kg !== w.kg && x.kg === y.kg;
+    if (k !== 'line') add('제어', x.ctl - y.ctl, plus(x.ctl - y.ctl));
+    if (k !== 'reel') add('권장', x.kg - y.kg, (x.kg > y.kg ? '+' : '−') + kgText(Math.abs(x.kg - y.kg)));
+    if (k !== 'rod') add('대기', s, sec1(Math.abs(s)) + '초 ' + (s > 0 ? '빠름' : '느림'));
+    if (same) { const t = '<span class="kSame">중량 동일</span>'; return list.map(i => '<span class="' + (i.up ? 'kUp' : 'kDown') + '">' + i.t + '</span>').concat(t).join(' · '); }
+  }
   if (!list.length) return '<span class="kSame">현재와 수치 같음</span>';
-  const show = k === 'rod' ? list : [list[0], ...list.slice(1).filter(x => x.up !== list[0].up).slice(0, 1)];
-  return (show.length === 1 ? '<i class="kPre">현재보다&nbsp;</i>' : '') + show.map(x => '<span class="' + (x.up ? 'kUp' : 'kDown') + '">' + x.t + '</span>').join(' · ');
+  return (list.length === 1 ? '<i class="kPre">현재보다&nbsp;</i>' : '') + list.map(x => '<span class="' + (x.up ? 'kUp' : 'kDown') + '">' + x.t + '</span>').join(' · ');
 }
 
 // ---- 목록 고르기와 정렬 ----
@@ -105,13 +122,13 @@ function kHint(k, a, v, w) {
 function kRank(k, a, v, w) {
   if (k === 'bait') return a.id === w.id ? 0 : S.inv[a.id] === 0 ? 1 : a.p <= S.gold ? 2 : 3;
   if (kOwned(k, a)) return 4;
-  const old = kRaw(k, w), diff = kRaw(k, a).map(([x, dir], i) => (x - old[i][0]) * dir), up = diff.some(x => x > 1e-9), down = diff.some(x => x < -1e-9);
+  const old = kRaw(k, w, v), diff = kRaw(k, a, v).map(([x, dir], i) => (x - old[i][0]) * dir), up = diff.some(x => x > 1e-9), down = diff.some(x => x < -1e-9);
   return a.p <= S.gold ? up ? down ? 1 : 0 : 3 : up && !down ? 2 : 3;
 }
-const kPower = (k, a) => k === 'rod' ? a.cap : k === 'reel' ? a.pw * 10 - a.m : k === 'line' ? a.lb : k === 'cool' ? a.c : kStock(a);
+const kPower = (k, a) => k === 'rod' || k === 'line' ? a.kg : k === 'reel' ? a.ctl : k === 'cool' ? a.c : kStock(a);
 function kList(v) {
   const k = gearTab, m = kMem(), c = kFilters(v), had = a => k === 'bait' ? S.inv[a.id] != null : kOwned(k, a), worn = a => kWorn(k, kAim(k, a, v)), fit = a => kFits(k, a, v), mat = a => !c.mat || kMat(a) === c.mat;
-  let l = page === 'shop' ? K[k].filter(a => fit(a) && mat(a) && (!m.afford || a.p <= S.gold && (k === 'bait' || !kOwned(k, a))) && (!m.unowned || !kOwned(k, a)) && (!c.size || kSizeOf(a, v) === c.size))
+  let l = page === 'shop' ? K[k].filter(a => fit(a) && mat(a) && (!m.afford || a.p <= S.gold && (k === 'bait' || !kOwned(k, a))) && (!m.unowned || !kOwned(k, a)) && (!c.size || a.size === c.size))
     : K[k].filter(a => (had(a) || a.id === worn(a).id) && mat(a)).filter(a => m.filter === 'all' ? true : m.filter === 'fav' ? starred(k, a.id) : m.filter === 'own' ? kStock(a) > 0 : m.filter === 'out' ? !kStock(a) : fit(a));
   const by = { rec: a => kRank(k, a, kAim(k, a, v), worn(a)), worn: a => a.id === worn(a).id ? 0 : 1, price: a => a.p, tier: a => -a.tier, power: a => -kPower(k, a), name: () => 0 }[m.sort] || (() => 0);
   return l.sort((a, b) => by(a) - by(b) || (m.sort === 'name' ? a.n.localeCompare(b.n, 'ko') : m.sort === 'worn' ? (b.tier ?? 0) - (a.tier ?? 0) || a.id - b.id : a.p - b.p || a.id - b.id));
@@ -142,27 +159,27 @@ function kCell(a, view) {
 // 목록 한 줄: 그림, 모델명과 차이, 오른쪽 고정 폭 가격(상점) 또는 착용 표시(가방)
 function kRow(a, view, rec) {
   const k = gearTab, v = kAim(k, a, view), w = kWorn(k, v), shop = page === 'shop', on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), aim = Object.keys(a.tb || {}).slice(0, 3).join(', ');
-  const spec = k === 'rod' ? '힘 ' + a.cap : k === 'reel' ? '규격 ' + reelSize(a, v.g) + (view.all ? '' : '<span class="kSub"> · ' + a.kind + '</span>') : k === 'bait' ? a.q + '개 묶음 · 보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '', uses = view.all ? ' · ' + genreKeys(view.w).filter(x => kFits(k, a, kAt(x))).map(genreShort).join('·') : '';
+  const spec = k === 'rod' || k === 'reel' || k === 'line' ? kMain(k, a, v) : k === 'bait' ? a.q + '개 묶음 · 보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '', uses = view.all ? ' · ' + zoneKeys(view.z).filter(x => kFits(k, a, kAt(x))).map(genreShort).join('·') : '';
   const why = !fit ? kFor(k, a) + ' 전용' : k === 'cool' && kOwned(k, a) && !on ? kBlock(k, a, v) ? S.bag.length + (ready() ? 0 : 1) - a.c + '마리 넘쳐서 교체 불가' : '교체 가능' : '';
   const hint = k === 'bait' ? '대상어 ' + (aim || '특정 어종 없음') : kHint(k, a, v, w);
   return '<button class="kItem' + (on ? ' cur' : '') + (fit ? '' : ' off') + '" data-act="kPick" data-val="' + a.id + '" aria-label="' + kSay(k, a, v, w) + '">' + kPic(k, a) +
-    '<span class="kText"><span class="kName">' + (rec ? '<b><i class="kRec">추천</i> ' : '<b>') + a.n + '</b>' + (k === 'line' ? '<span> · ' + a.lb + ' lb</span>' : '') + '</span>' + (spec ? '<span class="kNum">' + spec + uses + '</span>' : '') +
+    '<span class="kText"><span class="kName">' + (rec ? '<b><i class="kRec">추천</i> ' : '<b>') + a.n + '</b>' + '</span>' + (spec ? '<span class="kNum">' + spec + uses + '</span>' : '') +
     (k === 'cool' && on ? '<span class="meter"><span style="width:' + Math.min(100, 100 * S.bag.length / a.c) + '%"></span></span>' : '') + (hint ? '<span class="kDiff">' + hint + '</span>' : '') + (why ? '<span class="kState">' + why + '</span>' : '') + '</span>' +
     (shop ? kPrice(k, a, w) : on ? '<span class="kTag wear">✓ ' + kOn(k) + '</span>' : '<span class="kMore">비교 ›</span>') + '</button>';
 }
 // 기본 미끼가 떨어졌을 때만 무료 보충을 위에 보여줍니다.
-const kFreeBait = v => gearTab === 'bait' && v.w === type() && !kStock(kBase()) && (v.cur || v.all) ? '<div class="kPeek"><p><b>' + kBase().n + ' 소진</b><small>기본 미끼는 다 쓰면 10개를 무료로 받아요.</small></p>' + btn('무료 10개 받기', 'refill', '', 'goldBtn') + '</div>' : '';
+const kFreeBait = v => gearTab === 'bait' && v.w === type() && !kStock(kBase()) && (v.cur || v.all && v.here) ? '<div class="kPeek"><p><b>' + kBase().n + ' 소진</b><small>기본 미끼는 다 쓰면 10개를 무료로 받아요.</small></p>' + btn('무료 10개 받기', 'refill', '', 'goldBtn') + '</div>' : '';
 // 목록 아래의 안내: 둘러보기만으로는 낚시 장르가 바뀌지 않습니다.
 function kPeekView(v) {
   if (v.cur) return '';
-  return '<div class="kPeek"><p><b>지금은 ' + genreFull(nowKey()) + ' 중</b><small>' + (v.all ? WATERS[v.w] + ' 전체' : genreFull(v.key)) + ' 둘러보기는 낚시에 영향이 없어요.' + (v.here ? '' : ' ' + point().n + '에서는 할 수 없어요.') + '</small></p>' + (v.all ? '' : v.here ? btn('이 낚시법으로 변경', 'kUse', v.key, 'btn') : btn('가능한 포인트 보기', 'places', '@' + v.key, 'btn')) + '</div>';
+  return '<div class="kPeek"><p><b>지금은 ' + genreFull(nowKey()) + ' 중</b><small>' + (v.all ? ZONES[v.z] + ' 전체' : genreFull(v.key)) + ' 둘러보기는 낚시에 영향이 없어요.' + (v.here ? '' : ' ' + point().n + '에서는 할 수 없어요.') + '</small></p>' + (v.all ? '' : v.here ? btn('이 낚시법으로 변경', 'kUse', v.key, 'btn') : btn('가능한 포인트 보기', 'places', '@' + v.key, 'btn')) + '</div>';
 }
 // 릴이 필요 없는 장르에서 릴 탭을 열었을 때
 const kReelOff = v => gearTab === 'reel' && !v.all && noReel(v.g);
-const kNoReelView = v => '<div class="empty kNoReel">' + genreIcon(v.key) + '<b>' + genreFull(v.key) + '는 릴이 필요 없어요.</b>줄을 낚싯대 끝에 바로 묶어 쓰는 낚시예요.</div>' + btn('릴을 쓰는 ' + WATERS[v.w] + ' 장비 보기', 'kGenreTab', '*' + v.w, 'btn wide');
+const kNoReelView = v => '<div class="empty kNoReel">' + genreIcon(v.key) + '<b>' + genreFull(v.key) + '는 릴이 필요 없어요.</b>줄을 낚싯대 끝에 바로 묶어 쓰는 낚시예요.</div>' + btn('릴을 쓰는 ' + ZONES[v.z] + ' 장비 보기', 'kGenreTab', '*' + v.z, 'btn wide');
 const kChips = (name, act, list, now) => '<div class="kChips" role="group" aria-label="' + name + '">' + list.map(([x, t]) => '<button aria-pressed="' + (x === now) + '" class="' + (x === now ? 'on' : '') + '" data-act="' + act + '" data-val="' + x + '">' + t + '</button>').join('') + '</div>';
 const kMats = now => kChips('소재', 'kMat', [['', '전체'], ['PE', 'PE'], ['카본', '카본'], ['나일론', '나일론']], now);
-const kSortNames = { rod: '힘순', reel: '제어순', line: '강도순', bait: '보유순', cool: '보관량순' };
+const kSortNames = { rod: '중량순', reel: '제어순', line: '중량순', bait: '보유순', cool: '보관량순' };
 function kSorts() {
   const k = gearTab, tier = k === 'rod' || k === 'reel' ? [['tier', '등급순']] : [];
   return [...(page === 'shop' ? [['rec', '추천순'], ['price', '가격순']] : [['worn', '착용 우선']]), ...tier, ['power', kSortNames[k]], ['name', '이름순']];
@@ -171,7 +188,7 @@ function kSorts() {
 // ---- 가방 ----
 function kitView() {
   if (!KINDS[gearTab]) gearTab = 'rod';
-  const v = kView(), k = gearTab, off = kReelOff(v), m = kMem(), l = off ? [] : kList(v), face = v.all ? kAt(type() === v.w ? nowKey() : genreKeys(v.w)[0]) : v;
+  const v = kView(), k = gearTab, off = kReelOff(v), m = kMem(), l = off ? [] : kList(v), face = v.all ? kAt(v.here ? nowKey() : zoneKeys(v.z)[0]) : v;
   let h = '<div class="kKinds" role="tablist" aria-label="장비 종류">' + Object.entries(KINDS).map(([j, t]) => {
     const none = j === 'reel' && noReel(face.g), a = kWorn(j, face), n = j === 'bait' ? kStock(a) : null;
     return '<button role="tab" aria-selected="' + (j === k) + '" class="' + (j === k ? 'on' : '') + '" data-act="kKind" data-val="' + j + '">' + (none ? '<span class="kNone">불필요</span>' : kImg(j, a)) + '<span>' + t + '</span>' + (n === 0 ? '<sup>소진</sup>' : '') + '</button>';
@@ -199,16 +216,16 @@ function shopView() {
   const v = kView(), k = gearTab, off = kReelOff(v), w = v.all ? null : kWorn(k, v), m = kMem(), c = kFilters(v), l = off ? [] : kList(v), kit = k !== 'bait' && k !== 'cool'; if (kit) kLast = k;
   const tab = (t, act, val, on) => '<button role="tab" aria-selected="' + on + '" class="' + (on ? 'on' : '') + '" data-act="' + act + '" data-val="' + val + '">' + t + '</button>';
   let h = '<div class="kGroups" role="tablist" aria-label="상품 분류">' + tab('장비', 'kGroup', '', kit) + tab('미끼·채비', 'kKind', 'bait', k === 'bait') + tab('쿨러', 'kKind', 'cool', k === 'cool') + '</div>';
-  const face = v.all ? kAt(type() === v.w ? nowKey() : genreKeys(v.w)[0]) : v;
+  const face = v.all ? kAt(v.here ? nowKey() : zoneKeys(v.z)[0]) : v;
   if (kit) h += '<div class="kKinds sub" role="tablist" aria-label="장비 종류">' + ['rod', 'reel', 'line'].map(j => tab(kImg(j, kWorn(j, face)) + '<span>' + KIND_NAME[j] + '</span>', 'kKind', j, j === k)).join('') + '</div>';
   const sizes = k === 'reel' ? kSizes(v) : [], count = Object.values(c).filter(Boolean).length;
-  const more = (sizes.length > 1 ? kSelect('size', '규격', [['', '규격'], ...sizes.map(x => [x, x + '번'])], c.size) : '') + (off ? '' : '<button class="btn kFilter' + (count ? ' on' : '') + '" data-act="kFilter" aria-haspopup="dialog">필터' + (count ? ' ' + count : '') + '</button>');
+  const more = (sizes.length > 1 ? kSelect('size', '릴 크기', [['', '크기'], ...sizes.map(z => [z, REEL_SIZE[z]])], c.size) : '') + (off ? '' : '<button class="btn kFilter' + (count ? ' on' : '') + '" data-act="kFilter" aria-haspopup="dialog">필터' + (count ? ' ' + count : '') + '</button>');
   h += k === 'line' ? '<div class="kTools">' + kMats(c.mat) + more + '</div>' : k === 'cool' ? '<div class="kTools">' + kChips('정렬', 'kSort', kSorts().filter(([x]) => x !== 'name'), m.sort) + more + '</div>' : genreTabs(v, more);
   if (off) return h + kNoReelView(v) + kPeekView(v);
   h += kFreeBait(v);
   // 지금 보는 목록의 이름과 착용 중인 장비, 정렬
-  const title = k === 'cool' ? '쿨러' : (v.all ? WATERS[v.w] + ' 전체' : genreFull(v.key)) + ' ' + KIND_NAME[k];
-  const nowText = v.all ? '' : k === 'bait' ? '×' + fmt(kStock(w)) : k === 'cool' ? S.bag.length + ' / ' + w.c + '마리' : kMain(k, w, v);
+  const title = k === 'cool' ? '쿨러' : (v.all ? ZONES[v.z] + ' 전체' : genreFull(v.key)) + ' ' + KIND_NAME[k];
+  const nowText = v.all ? '' : k === 'bait' ? '×' + fmt(kStock(w)) : k === 'cool' ? S.bag.length + ' / ' + w.c + '마리' : kBrief(k, w);
   h += '<div class="kWear">' + (v.all ? '<div class="kNow"><b>' + title + '</b><span>상품 ' + l.length + '종 · 장르별 비교</span></div>'
     : '<button class="kNow" data-act="kPick" data-val="' + w.id + '" aria-label="' + title + ', ' + kOn(k) + ' ' + w.n + ' 상세"><b>' + title + '</b><span><small>' + kOn(k) + '</small> ' + (w.tier != null ? TIERS[w.tier].code + ' ' : '') + w.n + ' · ' + nowText + '</span></button>') + (k === 'cool' ? '' : kSelect('sort', '정렬', kSorts(), m.sort)) + '</div>';
   const first = m.sort === 'rec' && k !== 'bait' && l[0] && kAim(k, l[0], v), best = first && kRank(k, l[0], first, kWorn(k, first)) === 0 ? l[0].id : null;
@@ -257,7 +274,7 @@ function kDrawerView() {
   if (k === 'rod') h += '<div class="kFull">' + kImg(k, a, 'full') + '</div>';
   if (k !== 'bait' && fit) {
     const next = kStats(k, a, v), old = kStats(k, w, v);
-    h += '<div class="kTable' + (solo ? ' one' : '') + '">' + next.map((x, i) => '<div><span>' + x.n + '</span>' + (solo ? '' : '<b>' + old[i].t + '</b>') + '<b>' + x.t + '</b>' + (solo ? '' : '<em>' + kChange(old[i], x) + '</em>') + '</div>').join('') + '</div>';
+    h += '<div class="kTable' + (solo ? ' one' : '') + '">' + next.map((x, i) => '<div><span>' + x.n + '</span>' + (solo ? '' : '<b>' + old[i].t + '</b>') + '<b>' + x.t + '</b>' + (solo ? '' : '<em>' + kChange(old[i], x) + '</em>') + '</div>').join('') + '</div>' + kFacts(k, a, v);
   }
   if (k === 'bait') h += (fit ? kBaitInfo(a, v, w) : '') + '<p class="kLine">' + a.q + '개 묶음 · 보유 ' + fmt(kStock(a)) + '개</p>';
   if (k !== 'cool' && !same) h += '<p class="kLine">적용할 낚시법 · <b>' + kGenreName(v.key) + '</b></p>';

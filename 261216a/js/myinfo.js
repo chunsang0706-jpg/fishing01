@@ -29,14 +29,15 @@ function heroPaint() {
 
 // ---- 장비 탭: 지금 적용된 세팅 ----
 function profileView() {
-  const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), wait = [0, 1].map(u => biteWait(u, r, e, l, S.genre));
+  const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), x = kitNow();
   const row = (k, a, text, more = '') => '<div class="kSet"><button data-act="kKindGo" data-val="' + k + '" aria-label="' + KIND_NAME[k] + ' ' + a.n + ', 가방에서 바꾸기">' + kImg(k, a) + '<small>' + KINDS[k] + '</small><b>' + a.n + '</b><span>' + text + '</span>' + (more ? '' : '<i>›</i>') + '</button>' + more + '</div>';
-  return '<div class="kSet kGenre"><button data-act="genreSheet" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
-    row('rod', r, tierBadge(r.tier)) +
-    (noReel(S.genre) ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>' + DB.gen[S.genre] + '</span></div></div>' : row('reel', e, '규격 ' + reelSize(e, S.genre) + ' · 호환')) +
-    row('line', l, l.lb + ' lb') + row('bait', b, stock() ? fmt(stock()) + '개' : '<em class="kDown">소진</em>', '<button class="btn" data-act="kRefill" data-val="' + b.id + '" aria-label="' + b.n + ' 보충">보충</button>') +
+  return '<div class="kSet kGenre"><button data-act="genreSheet" data-val="all" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
+    row('rod', r, tierBadge(r.tier, true) + ' ' + kMain('rod', r)) +
+    (noReel(S.genre) ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>' + DB.gen[S.genre] + '</span></div></div>' : row('reel', e, tierBadge(e.tier, true) + ' ' + kBrief('reel', e))) +
+    row('line', l, kMain('line', l)) + row('bait', b, stock() ? fmt(stock()) + '개' : '<em class="kDown">소진</em>', '<button class="btn" data-act="kRefill" data-val="' + b.id + '" aria-label="' + b.n + ' 보충">보충</button>') +
     row('cool', cool(), S.bag.length + ' / ' + cool().c + '마리') +
-    '<div class="kSum2"><div><small>예상 입질 대기</small><b>' + sec1(wait[0]) + '~' + sec1(wait[1]) + '초</b></div><div><small>현재 채비 힘</small><b>' + rigPower(r, e, l, S.genre).toFixed(1) + '</b></div></div>';
+    '<div class="kSum2"><div><small>종합 제어력</small><b>' + x.ctl + '<i>/100</i></b></div><div><small>권장 제압 중량</small><b>' + x.kg + ' kg</b></div><div><small>평균 입질 대기</small><b>' + sec1(x.avg) + '초</b></div></div>' +
+    '<p class="note">' + (x.neck ? '권장 중량은 ' + josa(KINDS[x.neck], '이', '가') + ' 한계예요. ' : '') + '더 무거운 물고기도 도전할 수 있지만 놓치기 쉬워요. 입질은 ' + sec1(x.lo) + '~' + sec1(x.hi) + '초 사이에 와요.</p>';
 }
 
 // ---- 기록 탭 ----
