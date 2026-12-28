@@ -18,7 +18,7 @@ const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.pa
 const act = async (p, name, val) => { await p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click(); };
 // 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 장르는 줄·쿨러가 아닌 탭에서 수역과 장르 탭으로 고릅니다.
 const kindTab = async (p, kind) => { if (await p.locator('.kGroups').count() && kind !== 'bait' && kind !== 'cool' && !await p.locator('.kKinds').count()) await act(p, 'kGroup'); return p.locator('[data-act=kKind][data-val=' + kind + ']'); };
-const pick = async (p, key) => { const w = '[data-act=kWater][data-val=' + (key[1] || (('UD').includes(key[0]) ? 'r' : 'o')) + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
+const pick = async (p, key) => { const w = '[data-act=kZone][data-val=' + (/^(D|U|Wr)$/.test(key) ? 'fresh' : 'BTJ'.includes(key[0]) ? 'boat' : 'land') + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
 const genre = async (p, key) => { if (!await p.locator('.gTabs').count()) await (await kindTab(p, 'rod')).click(); await pick(p, key); };
 const calm = p => p.waitForTimeout(470); // 연타 방지 시간
 const TIER = ['T1 베이직', 'T2 스탠다드', 'T3 어드밴스', 'T4 프로', 'T5 엘리트'];

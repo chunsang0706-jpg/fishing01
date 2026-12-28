@@ -31,9 +31,7 @@ main{display:flex;min-height:0;flex:1}
 #help{position:absolute;right:12px;top:14px;width:36px;min-height:36px;font-size:18px;border-radius:50%;border-color:#ddd8}
 #hint{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);max-width:96%;width:max-content;padding:8px 15px;font-weight:700;font-size:14px;color:#f3faff;background:#0b213ce0;border:1px solid #a3cdd185;border-radius:20px;box-shadow:0 3px #07183450;pointer-events:none;text-align:center;text-wrap:balance}
 #hint.hot{background:#59252cf5;border:2px solid #ffdf80;color:#fff4aa;font-size:17px}
-#panel{width:334px;background:linear-gradient(#1a3451,#10253e);border-left:2px solid #495e73;display:flex;flex-direction:column;min-height:0;gap:14px;padding:16px}
-#rig{display:flex;gap:8px}#rig button{padding:8px 6px;background:linear-gradient(#284862,#203954);border:1px solid #486682;box-shadow:0 2px 0 #091728;gap:6px;flex:1;text-align:left;justify-content:flex-start}#rig img{width:38px;height:35px;object-fit:contain}#rig b{display:block;font-size:14px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#rig small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:4px}#rig span{flex:1;min-width:0}#rig i{color:var(--mute)}
-#controls{display:flex;align-items:stretch;gap:10px;flex:none}.switch{display:flex;gap:2px;flex:0 0 42%;border-radius:13px;background:#081a31;border:1px solid #374f65;padding:4px}.switch button{flex:1;color:#abc0d2;min-height:42px}.switch button.on,.tabs button.on,.btn.on{background:linear-gradient(#4bc9be,#23858d);box-shadow:inset 0 1px 0 #bfffee,0 2px 0 #174e62;color:#f6fff9;text-shadow:0 1px 2px #135461}
+.switch{display:flex;gap:2px;flex:0 0 42%;border-radius:13px;background:#081a31;border:1px solid #374f65;padding:4px}.switch button{flex:1;color:#abc0d2;min-height:42px}.switch button.on,.tabs button.on,.btn.on{background:linear-gradient(#4bc9be,#23858d);box-shadow:inset 0 1px 0 #bfffee,0 2px 0 #174e62;color:#f6fff9;text-shadow:0 1px 2px #135461}
 .goldBtn,.btn{padding:10px 13px;background:linear-gradient(#3c6283,#264560);border:1px solid #526f8e;box-shadow:0 2px 0 #0a192e;font-weight:800;min-height:42px}
 .goldBtn{color:#513018;background:linear-gradient(#ffe592 0,#ffcf5a 50%,#ffb637 53%,#ffbc43);border:1px solid #fff0a7;box-shadow:0 3px #a85b29,0 4px 0 #080f25;text-shadow:0 1px #fff3ba}
 #action{flex:1;font-size:18px;min-height:51px;padding:5px 8px;touch-action:none;user-select:none;-webkit-touch-callout:none}
@@ -56,8 +54,8 @@ main{display:flex;min-height:0;flex:1}
 .legend{font-size:11px;color:#c1d9ec}#trophy{position:absolute;top:26%;left:50%;transform:translateX(-50%);text-align:center;pointer-events:none}
 #trophy:not(:empty){border-radius:16px;padding:8px 20px;background:#102744ec;border:2px solid var(--gold);width:max-content;min-width:166px;max-width:82%;box-shadow:0 4px 0 #08223b77}
 #trophy img{width:120px;display:block;margin:auto}#trophy small{display:block;color:#d4ebff;margin:4px 0}
-.manual #hud,.manual #loc,.manual #help,.manual #rig,.manual #side,.manual #nav,.fighting #loc,.fighting #trophy,.fighting #help{display:none}
-.manual main{flex-direction:column}.manual #panel{padding:10px max(12px,env(safe-area-inset-left)) calc(12px + env(safe-area-inset-bottom));width:100%;border:0;border-top:2px solid #496583;align-items:center}.manual #controls{width:min(100%,560px)}.manual #action{min-height:60px;font-size:20px}.manual #fight{top:calc(env(safe-area-inset-top) + 14px)}.fighting #fight{display:block}
+.manual #hud,.manual #loc,.manual #help,.manual #side,.manual #nav,.fighting #loc,.fighting #trophy,.fighting #help{display:none}
+.manual main{flex-direction:column}.manual #action{min-height:60px;font-size:20px}.manual #fight{top:calc(env(safe-area-inset-top) + 14px)}.fighting #fight{display:block}
 #notice{z-index:6;position:absolute;top:calc(env(safe-area-inset-top) + 70px);max-width:93%;left:50%;transform:translateX(-50%);color:var(--text);text-align:center;pointer-events:none;font-size:14px;font-weight:700;width:max-content}
 #notice:not(:empty){padding:10px 17px;background:#0b2037f9;box-shadow:0 6px 25px #09172b55;border-radius:22px;border:1px solid var(--gold)}
 #veil{position:absolute;inset:0;background:#0713269e;z-index:3;display:grid;place-items:center;padding-top:env(safe-area-inset-top);backdrop-filter:blur(3px)}
@@ -80,12 +78,11 @@ main{display:flex;min-height:0;flex:1}
 .label{font-size:13px;font-weight:700;color:var(--aqua);margin:10px 0 6px}.tag{padding:4px 8px;border-radius:7px;font-weight:700}#sheet canvas{width:100%;border-radius:12px}
 .odds{display:grid;grid-template-columns:80px 1fr 61px;align-items:center;gap:6px;font-size:13px;padding:6px 0}.odds i{height:7px;border-radius:4px;background:var(--aqua)}.odds b{text-align:right;font-variant-numeric:tabular-nums}
 @media(min-width:850px) and (min-height:720px){#app{height:min(95dvh,940px);border-radius:21px;border:2px solid #405e78}#nav button{flex-direction:row;font-size:16px;gap:10px}#hud{padding:10px 20px}}
-@media(max-width:849px) and (orientation:portrait), (max-width:670px){.brand,#side{display:none}main{flex-direction:column}#panel{width:100%;border:none;border-top:2px solid #5e7a8e;padding:10px 12px 13px;gap:10px}#rig button{min-height:48px;padding:5px 8px}#hud{padding-inline:11px}.buttons{gap:5px}#nav button{font-size:12px}#sheet{align-self:end;width:100%;border-radius:21px 21px 0 0;border-bottom:0;max-height:96%}#sheetBody{padding-inline:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}#portrait{width:41px;height:41px}.identity{width:102px}#loc{top:13px}.place{font-size:16px;padding:6px 11px}#hint{bottom:12px}}
-@media(max-width:370px){#hud .buttons svg{width:19px;height:19px}#hud .money{font-size:12px;padding:5px 8px}#gold{max-width:67px;overflow:hidden}.identity{width:86px}.identity b{font-size:13px}#level{font-size:10px}.buttons button{padding:5px}#rig img{width:29px}#action{font-size:16px}.row{gap:6px;padding:7px}.row img{width:48px}.grid{gap:5px}.row .btn,.row .goldBtn{padding:7px}#help{right:6px}#hint{font-size:12px}}
-@media(max-height:680px){#nav button{min-height:46px;gap:2px;padding-block:2px}#nav button svg{height:25px;width:25px}#hud{padding-block:5px}#portrait{height:36px;width:36px}#rig button{min-height:40px;padding-block:3px}#panel{gap:7px;padding:7px 9px 9px}#hint{bottom:7px;padding:5px 11px}#action{min-height:44px}.switch button{min-height:35px}#loc{top:9px;gap:4px}.place{padding-block:4px}#sky{padding-block:2px}#trophy{top:29%}#trophy img{width:87px}}
-@media(max-height:490px) and (orientation:landscape){#app:not(.manual) main{flex-direction:row}#app:not(.manual) #panel{width:42%;max-width:320px}#side,.brand,#sky{display:none}#nav button{flex-direction:row;gap:4px}#rig{flex-direction:column}#help{top:6px;right:6px}#trophy{top:21%}#trophy img{width:72px}#hint{font-size:12px}#fight{top:6px;padding:6px 12px}.manual #panel{padding-block:5px}.manual #action{min-height:44px}.manual #hint{bottom:5px}}
-#shortcut{display:none;width:40px;background:#284765}.manual #shortcut{display:flex}
-@media(max-width:400px){.manual #controls{gap:6px}.manual .switch{flex-basis:38%}.manual #action{font-size:17px}.manual #shortcut{width:35px}}
+@media(max-width:849px) and (orientation:portrait), (max-width:670px){.brand,#side{display:none}main{flex-direction:column}#hud{padding-inline:11px}.buttons{gap:5px}#nav button{font-size:12px}#sheet{align-self:end;width:100%;border-radius:21px 21px 0 0;border-bottom:0;max-height:96%}#sheetBody{padding-inline:12px}.grid{grid-template-columns:repeat(auto-fill,minmax(90px,1fr))}#portrait{width:41px;height:41px}.identity{width:102px}#loc{top:13px}.place{font-size:16px;padding:6px 11px}#hint{bottom:12px}}
+@media(max-width:370px){#hud .buttons svg{width:19px;height:19px}#hud .money{font-size:12px;padding:5px 8px}#gold{max-width:67px;overflow:hidden}.identity{width:86px}.identity b{font-size:13px}#level{font-size:10px}.buttons button{padding:5px}#action{font-size:16px}.row{gap:6px;padding:7px}.row img{width:48px}.grid{gap:5px}.row .btn,.row .goldBtn{padding:7px}#help{right:6px}#hint{font-size:12px}}
+@media(max-height:680px){#nav button{min-height:46px;gap:2px;padding-block:2px}#nav button svg{height:25px;width:25px}#hud{padding-block:5px}#portrait{height:36px;width:36px}#hint{bottom:7px;padding:5px 11px}#action{min-height:44px}.switch button{min-height:35px}#loc{top:9px;gap:4px}.place{padding-block:4px}#sky{padding-block:2px}#trophy{top:29%}#trophy img{width:87px}}
+@media(max-height:490px) and (orientation:landscape){#app:not(.manual) main{flex-direction:row}#side,.brand,#sky{display:none}#nav button{flex-direction:row;gap:4px}#help{top:6px;right:6px}#trophy{top:21%}#trophy img{width:72px}#hint{font-size:12px}#fight{top:6px;padding:6px 12px}.manual #action{min-height:44px}.manual #hint{bottom:5px}}
+@media(max-width:400px){.manual .switch{flex-basis:38%}.manual #action{font-size:17px}}
 #sheet #coasts{pointer-events:auto;cursor:grab;display:block;width:100%;height:min(46dvh,430px);touch-action:none;image-rendering:auto}#coasts:active{cursor:grabbing}
 .mapBox{position:relative}.mapBtns{position:absolute;right:8px;bottom:8px;display:grid;gap:6px;justify-items:end}.mapBtns button{min-width:40px;height:40px;padding:0 9px;font-size:12px;background:#0f2742e6;border:1px solid #7fa3c0;box-shadow:0 2px 0 #09192a85}.mapBtns button:nth-child(n+2){font-size:24px;line-height:1;width:40px;padding:0}
 #sheetBody>.mapLegend{display:flex;flex-wrap:wrap;gap:3px 11px;font-size:11px;color:var(--mute);margin-top:7px}.mapLegend i,.pointHead i{width:10px;height:10px;border-radius:50%;border:1.5px solid #14284a;margin-right:4px;vertical-align:-1px}
@@ -104,17 +101,6 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 #hud{padding:calc(7px + env(safe-area-inset-top)) 11px 8px}#portrait{width:42px;height:42px}.buttons{gap:5px}.identity{width:102px}
 #app .brand,#app #side{display:none}
 #app main{flex-direction:column}
-#app #panel{width:100%;max-width:none;border:0;flex-direction:row;flex:none;align-items:stretch;border-top:2px solid #6086a0;padding:9px 10px 11px;gap:7px}
-#app #rig{flex:1;min-width:0;gap:6px;flex-direction:row}
-#rig button{min-height:49px;padding:5px;gap:4px}
-#rig img{width:30px;height:30px}#rig i{display:none}
-#rig b{font-size:13px}#rig small{font-size:11px;margin-top:3px}
-#controls{gap:6px;min-width:0}
-#mode{color:#3a260f;min-height:46px;font-size:14px;gap:5px;padding:6px 10px;min-width:99px;white-space:nowrap}
-#mode svg{width:17px;height:17px;stroke:currentColor;stroke-width:2.4}
-.manual #mode{color:#f2fff8;border:1px solid #68e6da;box-shadow:inset 0 1px 0 #bfffee,0 3px 0 #115259;background:linear-gradient(#3fbfb6,#187882);text-shadow:0 1px #176765}
-#app.manual #panel{padding:10px 12px calc(12px + env(safe-area-inset-bottom))}
-#app.manual #controls{width:100%;gap:8px}
 #app.manual #action{min-height:55px;font-size:19px}
 #app .face img{flex:none;object-fit:fill}
 #nav{padding:4px 6px calc(6px + env(safe-area-inset-bottom))}
@@ -141,16 +127,12 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 #sheetBody .actRow .btn,#sheetBody .actRow .goldBtn{padding:8px}
 @media (max-width:370px){
  #hud{padding-inline:7px}.buttons{gap:3px}.buttons button{padding:5px}.identity{width:80px}
- #rig img{width:23px}#rig b{font-size:12px}#rig small{font-size:10px}
- #mode{padding:6px;min-width:82px;font-size:12px}
- #mode svg{width:14px}#app #panel{padding-inline:6px;gap:5px}#app #rig{gap:4px}
  #party{left:6px;padding:0 6px}#app #loc{max-width:calc(100% - 122px)}#loc .place{font-size:14px}
  #trophy img{width:90px}#hint{font-size:12px}#trophy:not(:empty){padding:6px 9px;max-width:97%}
  #sheetBody .actRow button{font-size:13px}
 }
 @media(max-height:680px){
  #app #hud{padding-block:calc(4px + env(safe-area-inset-top)) 5px}#portrait{width:36px;height:36px}
- #app #panel{padding-block:6px 8px}#app #rig button{min-height:41px}#mode{min-height:42px}
  #nav button{min-height:45px;gap:2px;padding-block:2px}#nav button svg{height:23px;width:23px}
  #app #loc{top:8px;gap:4px}#sky{font-size:11px;padding:3px 8px}
  #hint{bottom:5px;padding-block:4px}#app.manual #action{min-height:45px}
@@ -158,13 +140,11 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 @media(max-height:495px){
  #app:not(.manual) #hud{padding-block:3px}#app #hud .buttons button{min-height:31px}#portrait{width:31px;height:31px}
  #app #nav button{flex-direction:row;gap:3px;min-height:33px;font-size:11px}#nav button svg{width:18px;height:18px}
- #app #rig button{min-height:35px;padding:2px 4px}#app #panel{padding-block:4px 7px}#app #mode{min-height:36px}
  #app #sky{display:none}#app #hint{font-size:11px;padding:3px 7px}
  #trophy:not(:empty){padding:3px 10px;bottom:1px}#trophy img{width:85px;height:41px}#trophy small{display:none}
- #app.manual #fight{top:4px;padding:4px 10px}#app.manual #panel{padding:5px 8px calc(7px + env(safe-area-inset-bottom))}
+ #app.manual #fight{top:4px;padding:4px 10px}
 }
 #app:not(.manual) main{flex-direction:column}
-#app:not(.manual) #panel{width:100%;max-width:none}
 #app #sheetBody #nick{width:auto;flex:1;min-width:0}
 #app #sheetBody button[data-act="rename"]{flex:0 0 72px;white-space:nowrap}
 #app #dress .btn{min-width:0}
@@ -172,7 +152,6 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 #app #notice{top:calc(env(safe-area-inset-top) + 129px)}
 #app.manual #notice{top:58px}
 @media(max-height:495px){
- #app:not(.manual) #panel{padding-block:3px 6px}
  #app #loc,#app #help,#app #party{top:4px}
  #app #loc .place{font-size:13px;padding:3px 9px}
  #app #hint{bottom:2px}
@@ -219,14 +198,14 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 .kKinds{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:5px;position:sticky;top:-5px;z-index:2;background:#102b46;padding:4px 0;margin-bottom:-2px}
 .kKinds button{position:relative;flex-direction:column;gap:0;min-height:62px;padding:2px 0 4px;border-radius:12px;background:#0b2038;border:2px solid transparent;font-size:.9333rem;color:#d5e4f0}
 #sheetBody .kKinds img,.kNone{width:40px;height:38px;object-fit:contain}.kNone{display:grid;place-items:center;font-size:.8667rem;color:var(--mute)}
-.kKinds button.on{border-color:#20c9ac;background:#17465a;color:#fff}.kKinds button:disabled{opacity:.75}
+.kKinds button:disabled{opacity:.75}
 .kKinds sup{position:absolute;top:2px;right:2px;background:#ff5757;color:#1c0508;font-size:.8rem;font-weight:800;line-height:1.3;padding:0 5px;border-radius:8px}
 .kNow{width:100%;min-height:44px;justify-content:flex-start;gap:7px;padding:4px 10px;background:#17465a;border:1px solid #20c9ac;border-radius:11px;text-align:left;font-size:1rem}
 .kNow small{font-size:.8667rem;color:#9ff0e2;flex:none}.kNow b{flex:0 1 auto;min-width:3.4em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kNow span:not(.tier){flex:1 1 0;min-width:0;font-size:.8667rem;font-weight:600;color:#dcebf5;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.kNow .tier{flex:none}.kNow i{font-size:.8667rem;color:#9ff0e2}
 .kTools{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.kTools .kSel{flex:1 1 6.4rem}#app .kTools select{font-size:.9333rem;padding-left:9px;padding-right:22px}.kHow{font-size:.9333rem;font-weight:700;flex:none;margin-right:2px}
 .kCheck{flex:none;min-height:44px;padding:4px 5px;font-size:.9333rem;gap:6px;white-space:nowrap}.kCheck i{width:20px;height:20px;border:2px solid #8fb0c9;border-radius:6px;background:#0b2038;align-items:center;justify-content:center}.kCheck[aria-checked=true] i{background:#20c9ac;border-color:#20c9ac}.kCheck[aria-checked=true] i:after{content:'✓';color:#06231f;font-size:15px;font-weight:900}
-.kGroups,.kChips{display:flex;gap:5px}.kGroups button,.kChips button{flex:1 1 auto;min-height:44px;padding:4px 8px;font-size:1.0667rem;border-radius:11px;background:#0b2038;border:2px solid transparent;color:#d5e4f0}.kGroups .on{background:#ffcf5a;color:#2b1a00;border-color:#fff0a7}.kGroups button{flex-basis:0}
-.kChips{flex:1 1 0;min-width:0}.kChips button{font-size:.9333rem;padding:4px 5px;min-width:44px;border-color:#3f6582}.kChips .on{background:#17465a;border-color:#20c9ac;color:#fff}.kChips.wrap{flex-wrap:wrap}.kChips.wrap button{padding-inline:12px}
+.kGroups,.kChips{display:flex;gap:5px}.kGroups button,.kChips button{flex:1 1 auto;min-height:44px;padding:4px 8px;font-size:1.0667rem;border-radius:11px;background:#0b2038;border:2px solid transparent;color:#d5e4f0}.kGroups button{flex-basis:0}
+.kChips{flex:1 1 0;min-width:0}.kChips button{font-size:.9333rem;padding:4px 5px;min-width:44px;border-color:#3f6582}.kChips.wrap{flex-wrap:wrap}.kChips.wrap button{padding-inline:12px}
 #sheetBody .kKinds.sub{grid-template-columns:repeat(3,minmax(0,1fr));padding:0;position:static;margin:5px 0 0}.kKinds.sub button{flex-direction:row;gap:5px;min-height:44px;padding:2px}#sheetBody .kKinds.sub img{width:28px;height:28px}
 #sheet .kFilter{flex:none;font-size:.9333rem;padding:4px 11px}.kFilter.on{text-shadow:none!important;background:#20c9ac!important;color:#06231f!important}.kWear{display:flex;gap:6px}.kWear .kNow{flex:1 1 0;width:auto;min-width:0}.kWear .kSel{flex:none;width:7.4rem}#app .kWear select{font-size:.9333rem;padding-left:9px;padding-right:22px}
 .kChecks{display:grid}.kChecks .kCheck{justify-content:flex-start;min-height:48px;font-size:1rem}
@@ -298,21 +277,20 @@ body{height:100svh;background:radial-gradient(ellipse at top,#284562,#081326 78%
 #ticker .run{display:flex;width:max-content;min-width:200%;height:100%;animation:tickerRun 30s linear infinite}#ticker .run>div{display:flex;align-items:center;min-width:50%;flex:none}@keyframes tickerRun{to{transform:translateX(-50%)}}.tick{white-space:nowrap;font-size:14px;padding:0 18px}.tick em{background:#ffcf5a;color:#3a2600;border-radius:4px;font-size:11px;padding:1px 5px;margin-right:6px}.tick b{color:#ffe08a}
 @media(prefers-reduced-motion:reduce){#ticker{overflow-x:auto}#ticker .run{animation:none;min-width:0}#ticker .run>div+div{display:none}}
 .tvFoot{display:flex;align-items:center;gap:8px;height:26px;padding:0 6px}.tvFoot i{width:13px;height:13px;border-radius:50%;background:#3a2010;border:2px solid #e0a26d}.tvFoot span{margin-left:auto;width:70px;height:8px;background:repeating-linear-gradient(90deg,#4a2a14 0 4px,transparent 4px 8px)}
-/* 낚시 장르 선택 (js/genre.js): 수역 탭, 장르 탭, 버튼 줄, 바텀시트. 골드는 현재 사용 중, 민트는 고른 장르, 주황은 부족 안내입니다. */
+/* 낚시 장르 선택 (js/genre.js): 권역 탭, 장르 탭, 버튼 줄, 바텀시트. 상점·가방의 탭은 고른 것이 노란색이고 실제 낚시 중인 장르는 "현재" 표식으로 구별합니다. */
 #app img.gIcon{image-rendering:auto;width:24px;height:24px;flex:none;object-fit:contain;padding:0;filter:none}
-.gWaterRow{display:flex;gap:6px;align-items:stretch}.gWater{flex:1 1 0;min-width:0;display:flex;gap:5px}.gWater button{flex:1 1 0;min-width:44px;min-height:44px;font-size:1.0667rem;border-radius:11px;background:#0b2038;border:2px solid #3f6582;color:#d5e4f0;white-space:nowrap}.gWater .on{background:#ffcf5a;color:#2b1a00;border-color:#fff0a7}
+.gWaterRow{display:flex;gap:6px;align-items:stretch}.gWater{flex:1 1 0;min-width:0;display:flex;gap:5px}.gWater button{flex:1 1 0;min-width:44px;min-height:44px;font-size:1.0667rem;border-radius:11px;background:#0b2038;border:2px solid #3f6582;color:#d5e4f0;white-space:nowrap}
 .gWaterRow .kSel{flex:0 1 7rem}#app .gWaterRow select{font-size:.9333rem;padding-left:9px;padding-right:20px}.gWaterRow .kPlace{flex:1 1 0}
 .gTabs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.gTabs button{position:relative;min-width:0;min-height:44px;gap:3px;letter-spacing:-.5px;padding:2px;font-size:.9333rem;border-radius:11px;background:#0b2038;border:2px solid #2f506d;color:#e6f0f8;white-space:nowrap}
-.gTabs .on{background:#17465a;border-color:#20c9ac;color:#fff}.gNow{position:absolute;right:-3px;top:-4px;width:17px;height:17px;border-radius:50%;background:#ffcf5a;color:#2b1a00;font-size:11px;font-weight:900;align-items:center;justify-content:center;border:1.5px solid #102b46}
+.gNow{position:absolute;right:-2px;top:-8px;padding:0 5px;border-radius:8px;background:#20c9ac;color:#06231f;font-size:.7333rem;font-weight:900;line-height:1.35;border:1.5px solid #102b46}
 @media(max-width:360px){#sheet .kNow b{white-space:normal}#sheet .kNow{letter-spacing:-.7px;padding-inline:8px}#sheet .kWear .kSel{width:6rem}#app .kTools select,#app .gWaterRow select{font-size:.8667rem!important;padding-left:7px!important;padding-right:18px!important}.kTools{gap:4px!important}#app .gTabs .gIcon{display:none}.gWater:not(:last-child) .gIcon{display:none}.gWaterRow .kSel{flex-basis:5.6rem}}
 .kWear .kNow{flex-direction:column;align-items:flex-start;justify-content:center;gap:1px;padding:2px 10px}#sheet .kNow b{flex:none;max-width:100%;font-size:1rem;line-height:1.3}#sheet .kNow span{flex:none;max-width:100%;line-height:1.3}#sheet .kNow span small{font-size:1em;color:#9ff0e2}
 div.kNow{display:flex}.empty.kNoReel .gIcon{width:56px!important;height:56px!important}.kNoReel b{color:#fff}
 .gBtns{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:5px;flex:1;min-width:0}.gBtns button{position:relative;min-width:0;min-height:48px;flex-direction:column;gap:1px;padding:3px 1px;font-size:.8667rem;line-height:1.2;border-radius:11px;background:#0b2038;border:2px solid #3f6582;color:#e6f0f8;white-space:nowrap}
-.gBtns .on{background:#17465a;border-color:#20c9ac;color:#fff}.gBtns .now{border-color:#ffcf5a;color:#ffe08a}.gBtns .now:before{content:'✓';position:absolute;left:-3px;top:-4px;width:17px;height:17px;border-radius:50%;background:#ffcf5a;color:#2b1a00;border:1.5px solid #102b46;font-size:11px;line-height:14px;text-align:center;font-weight:900}#genreBar .gBtns .now{background:linear-gradient(#ffcf5a,#f0ac2c);color:#2b1a00;border-color:#fff0a7}
+.gBtns .on{background:#17465a;border-color:#20c9ac;color:#fff}.gBtns .now{border-color:#ffcf5a;color:#ffe08a}.gBtns .now:before{content:'✓';position:absolute;left:-3px;top:-4px;width:17px;height:17px;border-radius:50%;background:#ffcf5a;color:#2b1a00;border:1.5px solid #102b46;font-size:11px;line-height:14px;text-align:center;font-weight:900}
 .gBtns .warn:after,.gCell.gear:after,.gCell.bait:after,.gCell.low:after{content:'!';position:absolute;right:3px;top:3px;width:15px;height:15px;border-radius:50%;background:#ff9a3d;color:#2b1400;font-size:11px;font-weight:900;line-height:15px;text-align:center}
-#genreBar{flex:none;display:flex;gap:6px;align-items:stretch;padding:6px 10px 0;background:#152f4a;border-top:2px solid #6086a0}#genreBar+#panel{border-top:0!important;background:#152f4a}.gSide{flex:none;display:flex;gap:5px}#genreBar.two .gSide{flex-direction:column}.gSide button{min-width:46px;min-height:44px;font-size:.8rem;line-height:1.2;color:#c9fff4;background:#0b2038;border:1px solid #3f6582;border-radius:11px}.gSide .gFold{min-width:44px;font-size:22px}#app .gTabs .gIcon{width:22px;height:22px}
-.gOne{flex:1;min-width:0;min-height:44px;justify-content:flex-start;gap:9px;padding:2px 10px;text-align:left;background:#0b2038;border:2px solid #ffcf5a;border-radius:11px}.gOne small{display:block;font-size:.8rem;line-height:1.2}.gOne b{color:#ffe08a}
-.manual #genreBar{display:none}.fighting #genreBar{opacity:.55}@media(max-height:495px){#genreBar{display:none!important}}
+#app .gTabs .gIcon{width:22px;height:22px}
+@media(max-height:495px){}
 .bSheet{position:absolute;inset:0;z-index:5;display:flex;align-items:flex-end}.bShade{position:absolute;inset:0;background:#030a14b8}.bBox{position:relative;width:100%;max-height:calc(100% - 28px - env(safe-area-inset-top));display:flex;flex-direction:column;background:#132f4b;border-top:2px solid #6f90ab;border-radius:22px 22px 0 0;box-shadow:0 -8px 30px #0008;transition:transform .2s ease-out}
 .bBox header{flex:none;padding:6px 8px 5px 16px;touch-action:none;cursor:grab}.bBox header>i{display:block;width:46px;height:5px;border-radius:3px;background:#7f9db5;margin:0 auto}.bBox header>div{display:flex;align-items:center}.bBox h3{flex:1;font-size:1.2rem;outline:0;color:#ffdf8b}.bBox header button{width:44px;height:44px;font-size:26px;line-height:1}.bBox header p{display:flex;align-items:center;gap:5px;font-size:.9333rem;color:#c3d6e6;margin-top:-6px}.bBox header p svg{width:17px;height:17px}
 .bBody{overflow:auto;overscroll-behavior:contain;min-height:0;padding:0 14px 10px}.bBody h4{margin:8px 0 5px;font-size:.9333rem;color:#9ff0e2}.bFoot{flex:none;border-top:1px solid #3f6582;padding:8px 14px calc(12px + env(safe-area-inset-bottom));background:#12304c}.bFoot button{min-height:50px;font-size:1.0667rem}#app .bFoot .goldBtn:not(:disabled){background:#ffb82e;color:#2b1a00;text-shadow:none}#app .bFoot button:disabled{opacity:1;background:#24435f;border-color:#44637d;color:#b9cddd;box-shadow:none;text-shadow:none}.bFoot button,.kNum{word-break:keep-all}.bFoot .actRow{flex-wrap:wrap;margin-top:8px}.bFoot .actRow button{flex:1 1 8.6em}
@@ -322,6 +300,26 @@ div.kNow{display:flex}.empty.kNoReel .gIcon{width:56px!important;height:56px!imp
 #app .kGenre .gIcon{width:38px!important;height:38px!important}.kGenre>button:first-child{min-height:54px}.kGenre b small{display:block;width:auto;color:#ffd36b}
 .pointHead h3 small{display:block;text-align:left}.pointHead .goldBtn{flex:none;min-width:84px;min-height:46px}.mapBaits{display:grid;gap:6px}.mapBait{display:flex;align-items:center;gap:9px;min-height:52px;padding:4px 8px 4px 10px;background:#1a3b59;border:1px solid #3f6582;border-radius:12px}#sheetBody .mapBait img{width:40px;height:40px;object-fit:contain}.mapBait>small{flex:none;width:4.4em}.mapBait b{flex:1;min-width:0}.mapBait b small{display:block}.mapBait .btn{min-height:44px}#pointInfo .odds{padding:0}#pointInfo .odds button,#pointInfo .btn,#pointInfo .goldBtn{min-height:44px}
 #sheet.kBig .kNow{flex-wrap:nowrap}#sheet.kBig .kNow span:not(.tier){flex:none;order:0}#sheet.kBig .kNow b{white-space:normal}#sheet.kBig .gTabs{grid-template-columns:repeat(2,minmax(0,1fr))}#sheet.kBig .gWaterRow{flex-wrap:wrap}#sheet.kBig .gWater{flex-basis:100%}#sheet.kHuge .gTabs .gIcon{display:none}
+/* 상점·가방에서 고른 경로(분류, 종류, 권역, 장르, 소재)는 모두 같은 노란 바탕과 어두운 글자입니다. */
+#sheet :is(.kGroups,.kKinds,.kChips,.gWater,.gTabs) button.on{background:#ffcf5a;color:#2b1a00;border-color:#fff0a7;text-shadow:none;font-weight:850}
+.gTabs{grid-template-columns:repeat(var(--n),minmax(0,1fr));row-gap:9px}.gWater:has(+.kPlace,+.kSel) .gIcon{display:none}@media(max-width:420px){.gTabs.five .gIcon{display:none}}.gTabs button span,.gBtns button span{white-space:normal;word-break:keep-all;line-height:1.15;text-align:center}.gTabs .gNow{white-space:nowrap}
+/* 메인 화면 아래: 장르 줄(빠른 장르, 전체 장르, 모드), 채비 4칸, 수동낚시 버튼 */
+#dock{flex:none;display:grid;gap:5px;padding:6px max(8px,env(safe-area-inset-right)) 7px max(8px,env(safe-area-inset-left));background:#152f4a;border-top:2px solid #6086a0}
+#genreBar{display:flex;gap:4px;min-width:0}#gQuick{flex:1;min-width:0;display:flex;gap:4px}#genreBar .gBtns{gap:4px}#genreBar .gBtns button{min-height:46px;font-size:.8rem;letter-spacing:-.5px}#genreBar .gBtns .now{background:linear-gradient(#ffcf5a,#f0ac2c);color:#2b1a00;border-color:#fff0a7}
+#app #mode{flex:none;width:84px;min-height:46px;padding:4px 2px;gap:3px;font-size:.8667rem;letter-spacing:-.6px;line-height:1.15;white-space:normal;word-break:keep-all;color:#3a260f}#mode svg{width:15px;height:15px;flex:none}
+.manual #mode{color:#f2fff8!important;border:1px solid #68e6da;box-shadow:inset 0 1px 0 #bfffee,0 3px 0 #115259;background:linear-gradient(#1f8f8a,#146a73);text-shadow:none}
+#gQuick .gAll{flex:none;width:58px;min-height:46px;font-size:.8rem;line-height:1.2;color:#c9fff4;background:#0b2038;border:1px solid #3f6582;border-radius:11px}
+.gOne{flex:1;min-width:0;min-height:46px;justify-content:flex-start;gap:7px;padding:2px 8px;text-align:left;background:#0b2038;border:2px solid #ffcf5a;border-radius:11px}.gOne span{min-width:0}.gOne small{display:block;font-size:.7333rem;line-height:1.2}.gOne b{display:block;color:#ffe08a;font-size:.9333rem;line-height:1.15;word-break:keep-all}
+#rig{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;min-width:0}#rig button{min-width:0;min-height:52px;flex-direction:column;align-items:stretch;justify-content:center;gap:1px;padding:4px 5px;text-align:left;background:linear-gradient(#284862,#203954);border:1px solid #486682;box-shadow:0 2px 0 #091728}
+.rgK{display:flex;align-items:center;gap:2px;letter-spacing:-.6px;font-size:.7333rem;line-height:1.2;font-weight:600;color:#b9d3e6;white-space:nowrap}#rig img{width:17px;height:18px;object-fit:contain;flex:none}.rgK em{margin-left:auto;font-style:normal;font-weight:800;color:#ffe08a;font-variant-numeric:tabular-nums}.rgK .kDown{color:#ffa196}
+#rig b{font-size:.8667rem;line-height:1.18;letter-spacing:-.5px;word-break:keep-all;overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}#rig b i{display:inline;white-space:nowrap}#rig button:disabled{opacity:1;background:#152c44;border-color:#2f4c68;box-shadow:none}#rig button:disabled b{color:#9db4c8}
+#rig.two{grid-template-columns:repeat(2,minmax(0,1fr))}#rig.two button{min-height:44px}
+#controls{display:none}.manual #controls{display:flex}.manual #dock{padding-bottom:calc(9px + env(safe-area-inset-bottom))}.manual #rig img{display:none}.manual #rig button{min-height:44px;padding-block:3px}.fighting #genreBar .gBtns,.fighting .gOne,.fighting .gAll,.fighting #rig{opacity:.6}
+@media(max-width:370px){#app #mode{width:76px;font-size:.8rem}#rig button{padding-inline:4px}#rig img{display:none}#rig b{font-size:.8rem}.rgK{gap:0;letter-spacing:-.6px}}
+@media(max-height:680px){#dock{gap:4px;padding-top:4px;padding-bottom:5px}}
+@media(max-height:495px){#dock{grid-template-columns:auto minmax(0,1fr);padding-block:3px}.manual #controls{grid-column:1/-1}#app.manual #action{min-height:44px}#gQuick,#rig img{display:none}#rig button,#app #mode{min-height:44px}}
+.bFold{width:100%;margin-top:8px;color:#c9fff4;font-size:.9333rem!important;min-height:44px!important}
+
 </style></head>
 <body>
 <div id="app">
@@ -343,15 +341,12 @@ div.kNow{display:flex}.empty.kNoReel .gIcon{width:56px!important;height:56px!imp
    <div id="fight"><div class="flex"><strong id="target"></strong><span id="hpText"></span></div><div class="meter"><div id="hp"></div></div><div class="flex"><b>줄 텐션</b><span id="advice"></span></div><div class="tension"><div id="safe"></div><i id="pointer"></i></div><div class="flex legend"><span>느슨함</span><span>적정</span><span>위험</span></div></div>
    <div id="hint" aria-live="polite"></div>
   </section>
-  <section id="genreBar" aria-label="낚시 장르"></section>
-  <div id="panel">
-   <div id="rig">
-    <button data-act="gear" id="rigBtn"></button><button data-act="gear" id="baitBtn"></button>
+  <div id="dock">
+   <section id="genreBar" aria-label="낚시 장르와 모드"><div id="gQuick"></div><button id="mode" data-act="mode" class="goldBtn" aria-label="수동낚시로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6M4 13a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg><span id="modeLabel">수동<wbr>낚시</span></button></section>
+   <div id="rig" role="group" aria-label="현재 채비">
+    <button data-act="gear" data-val="rod" id="rodBtn"></button><button data-act="gear" data-val="reel" id="reelBtn"></button><button data-act="gear" data-val="line" id="lineBtn"></button><button data-act="gear" data-val="bait" id="baitBtn"></button>
    </div>
-   <div id="controls"><button data-act="gear" aria-label="가방" id="shortcut"><i data-i="settings"></i></button>
-    <button id="mode" data-act="mode" class="goldBtn" aria-label="수동낚시로 전환"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 11a8 8 0 0 0-14-4L3 10m0-6v6h6M4 13a8 8 0 0 0 14 4l3-3m0 6v-6h-6"/></svg><span id="modeLabel">수동낚시</span></button>
-    <button class="goldBtn" id="action" hidden></button>
-   </div>
+   <div id="controls"><button class="goldBtn" id="action" hidden></button></div>
    <section id="side"><div class="flex"><b>오늘의 물가</b><button class="link" data-act="odds">입질 확률 ›</button></div><div id="species"></div><div class="flex"><b>조과 기록</b><span id="total"></span></div><div id="record"></div></section>
   </div>
  </main>
@@ -510,7 +505,7 @@ let S=read();S.mode='auto';if(S.refund){const back=S.refund;setTimeout(()=>tell(
 function save(){try{localStorage.setItem(KEY,JSON.stringify(S));localStorage.setItem(KEY+':at',String(Date.now()));storage=true}catch{storage=false}try{window.dispatchEvent(new Event('mulbit:save'))}catch{}}
 // Account sync (js/cloudsave.js): read the current progress, or replace it with the copy stored on the account.
 function currentSave(){return S}
-function applyCloudSave(v){v=fixSave(v);if(!v||!valid(v))return false;stop();S=useAccount(v);if(S.refund){tell('장비가 새로 바뀌어 예전 낚싯대·릴 값 '+fmt(S.refund)+'원을 돌려드렸어요.');delete S.refund}S.origin??=nowMonth();S.mode='auto';S.costume??=0;peers=[];save();lastBg='';paint();renderRig();return true}
+function applyCloudSave(v){v=fixSave(v);if(!v||!valid(v))return false;sheetClose();stop();S=useAccount(v);if(S.refund){tell('장비가 새로 바뀌어 예전 낚싯대·릴 값 '+fmt(S.refund)+'원을 돌려드렸어요.');delete S.refund}S.origin??=nowMonth();S.mode='auto';S.costume??=0;peers=[];save();lastBg='';paint();renderRig();return true}
 function odds(p=point(),g=S.genre,b=rig('bait')){
  const list=DB.fish.filter(f=>eligible(p,f,g)),night=slot(),mo=month(),celsius=temperature(p);
  let items=list.map(f=>{
@@ -551,7 +546,7 @@ function roll(){
  let price=Math.round((38+f.kg*(w**.72))*[1,1.25,1.8,2,3][grades.indexOf(f.rar)]*(big?1.6:semi?1.25:1));
  return {id:f.i,w,len,big,semi,price,pt:S.pt,key:++S.serial}
 }
-let phase='idle',enter=0,clock=0,biteAt=0,catchObj=null,fightData=null,reeling=false,noticeTimer,audioCtx=null,paused=false,catchResult='',lastMark='',controlKey='',blockReason='',haulFromFight=false,fightEnd=0;
+let phase='idle',enter=0,clock=0,biteAt=0,catchObj=null,fightData=null,autoFight=null,reeling=false,noticeTimer,audioCtx=null,paused=false,catchResult='',lastMark='',controlKey='',blockReason='',haulFromFight=false,fightEnd=0;
 function tone(freq=660,len=.14,delay=0){
  if(!S.sound||!soundReady)return;
  try{audioCtx??=new (window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let a=audioCtx,p=a.createOscillator(),v=a.createGain(),t=a.currentTime+delay;p.type='sine';p.frequency.value=freq;v.gain.setValueAtTime(.08,t);v.gain.exponentialRampToValueAtTime(.0001,t+len);p.connect(v).connect(a.destination);p.start(t);p.stop(t+len+.01)}catch{}
@@ -559,17 +554,16 @@ function tone(freq=660,len=.14,delay=0){
 function tell(s){clearTimeout(noticeTimer);$('notice').textContent=s;noticeTimer=setTimeout(()=>$('notice').textContent='',2350)}
 function change(next){
  phase=next;enter=clock;reeling=false;controlKey='';$('action').classList.remove('pressed');
- if(next!=='fight')fightData=null;
+ if(next!=='fight')fightData=autoFight=null;
  if(next==='idle')catchObj=null;
  if(typeof syncSoon==='function')syncSoon();
  updateControls()
 }
-function setPressed(v){reeling=!!v&&phase==='fight'&&S.mode==='manual'&&!paused;$('action').classList.toggle('pressed',reeling)}
+function setPressed(v){reeling=!!v&&!!fightData&&S.mode==='manual'&&!paused;$('action').classList.toggle('pressed',reeling)}
 const CAST_TIME=1.22,HAUL_TIME=1.75,BRAWL_TIME=5;
-const brawling=()=>phase==='fight'&&!fightData;
 function chooseMode(){
  S.mode=S.mode==='auto'?'manual':'auto';
- setPressed(false);if(phase==='fight'&&S.mode==='auto')haul(true);save();paint();lastBg='';syncSoon();
+ setPressed(false);if(fightData&&S.mode==='auto')haul(true);save();paint();lastBg='';syncSoon();
  if(phase==='bite')enter=clock;
 }
 function stop(){
@@ -594,9 +588,27 @@ function cast(){
  biteAt=biteWait(Math.random(),rig('rod'),rig('reel'),rig('line'),S.genre);
  change('cast');save();renderRig()
 }
+// 자동낚시의 파이팅. 조작용 fightData와 따로 autoFight에 담고, 결과와 상관없는 연출이라 포획용 난수를 쓰지 않습니다.
 function brawl(){
- // Automatic mode: a big fish fights for 5 seconds before it is landed.
- change('fight');tone(520,.2);tone(780,.16,.12)
+ change('fight');
+ autoFight={dur:BRAWL_TIME,win:true,rest:0,lo:34,hi:70,seed:(catchObj.key*2.399)%6.283,ten:45,life:1,say:''};
+ $('safe').style.left=autoFight.lo+'%';$('safe').style.width=autoFight.hi-autoFight.lo+'%';
+ $('target').textContent='자동 파이팅';
+ autoBars(0);updateControls();tone(520,.2);tone(780,.16,.12)
+}
+// 진행률 q(0~1)의 남은 체력과 텐션. 체력은 줄기만 하고, 텐션은 여러 파형에 돌진 세 번을 더해 부드럽게 움직입니다.
+const FIGHT_LIFE=[[0,1],[.2,.83],[.5,.51],[.8,.24],[1,0]],FIGHT_RUSH=[.27,.48,.69];
+function autoGauge(f,q){
+ q=sat(q);const k=Math.max(1,FIGHT_LIFE.findIndex(p=>p[0]>=q)),[a,b]=[FIGHT_LIFE[k-1],FIGHT_LIFE[k]],left=lerp(a[1],b[1],(q-a[0])/(b[0]-a[0]));
+ const mid=(f.lo+f.hi)/2,t=q*f.dur,rush=Math.max(...FIGHT_RUSH.map(c=>Math.exp(-(((q-c)/.05)**2)))),calm=1-.65*ease((q-.78)/.2);
+ let ten=mid+(8*Math.sin(t*2.3+f.seed)+4*Math.sin(t*4.1+f.seed*1.7))*calm*(1-rush)+rush*((f.hi-f.lo)/2+13);
+ ten=lerp(45,ten,ease(q/.1));if(!f.win)ten=lerp(ten,98,ease((q-.86)/.14));
+ return {life:f.rest+(1-f.rest)*left,ten:clamp(ten,0,100),say:rush>.45?'물고기 돌진':FIGHT_RUSH.some(c=>q>c&&q<c+.11)?'텐션 회복':'자동 제압 중'}
+}
+function autoBars(t){
+ const f=autoFight;Object.assign(f,autoGauge(f,t/f.dur));
+ $('pointer').style.left=f.ten+'%';$('hp').style.width=100*f.life+'%';$('hpText').textContent='체력 '+Math.round(100*f.life)+'%';
+ const a=$('advice');a.textContent=f.say;a.style.color=f.say==='물고기 돌진'?'#ffdd88':'#82ffbe'
 }
 function haul(fromFight=false){
  haulFromFight=fromFight;fightEnd=clock-enter;change('haul');splashSound(.2,1700,.7);tone(680,.13);tone(920,.09,.18);
@@ -612,7 +624,7 @@ function strike(){
  fightData={ten:45,life:1000*w,max:1000*w,rate:1000*w/clamp((4.2+Math.pow(w,.44)*3.2)/(1+assist*.08),3.3,42),danger:0,lo:52-margin,hi:52+margin,seed:Math.random()*6};
  $('safe').style.left=fightData.lo+'%';$('safe').style.width=margin*2+'%';
  $('target').textContent='파이팅';
- tone(740);tone(1070,.18,.09);bars()
+ updateControls();tone(740);tone(1070,.18,.09);bars()
 }
 function bars(){
  let f=fightData,green=f.ten>=f.lo&&f.ten<=f.hi;
@@ -651,16 +663,15 @@ function doAction(){
 function updateControls(){
  const man=S.mode==='manual',a=$('action'),fight=phase==='fight';
  $('app').classList.toggle('manual',man);$('app').classList.toggle('fighting',fight);
- $('shortcut').hidden=fight;
- $('modeLabel').textContent=man?'자동낚시':'수동낚시';
+ $('modeLabel').innerHTML=(man?'자동':'수동')+'<wbr>낚시';
  $('mode').setAttribute('aria-label',(man?'자동낚시':'수동낚시')+'로 전환');
  $('mode').disabled=false;
- const h={idle:blockReason||'채비를 준비하고 있어요',cast:'캐스팅 중',wait:man?(useFloat()?'찌가 잠기면 챔질하세요':'초릿대가 떨리면 챔질하세요'):'입질을 기다리는 중',bite:man?'지금 챔질!':'입질이 왔어요!',fight:fightData?'눌러서 당기고 놓아서 풀어요':catchObj?.big?'대물이다! 온 힘으로 버티는 중':'준대물! 힘겨루기 중',haul:'끌어올리는 중',lose:catchResult,caught:catchResult};
- $('hint').textContent=(!man&&!blockReason&&phase!=='caught'?'자동낚시  ·  ':'')+h[phase];
+ const h={idle:blockReason||'채비를 준비하고 있어요',cast:'캐스팅 중',wait:man?(useFloat()?'찌가 잠기면 챔질하세요':'초릿대가 떨리면 챔질하세요'):'입질을 기다리는 중',bite:man?'지금 챔질!':'입질이 왔어요!',fight:fightData?'눌러서 당기고 놓아서 풀어요':man?'자동으로 제압하는 중 · 끝나면 수동낚시':catchObj?.big?'대물이다! 온 힘으로 버티는 중':'준대물! 힘겨루기 중',haul:'끌어올리는 중',lose:catchResult,caught:catchResult};
+ $('hint').textContent=(!blockReason&&phase!=='caught'?man?'수동  ·  ':'자동낚시  ·  ':'')+h[phase];
  $('hint').classList.toggle('hot',phase==='bite');
  $('hint').hidden=phase==='caught';
- a.hidden=!man;a.disabled=!['wait','bite','fight'].includes(phase);
- a.textContent=fight?(noReel(S.genre)?'당기기 · 꾹':'릴 감기 · 꾹'):'챔질';
+ a.hidden=!man;a.disabled=!['wait','bite'].includes(phase)&&!fightData;
+ a.textContent=autoFight?'자동 제압 중':fight?(noReel(S.genre)?'당기기 · 꾹':'릴 감기 · 꾹'):'챔질';
  a.classList.toggle('danger',phase==='bite'&&man);
 }
 const act=$('action');
@@ -691,7 +702,7 @@ function step(dt){
  }else if(phase==='wait'&&t>=biteAt){change('bite');tone(1050,.15);tone(1350,.18,.18)}
  else if(phase==='bite'){
   if(S.mode==='auto'&&t>=.53){if(catchObj&&(catchObj.big||catchObj.semi))brawl();else haul()}else if(t>4.2)missed('입질을 놓쳤어요 · 미끼 1개 소모')
- }else if(phase==='fight'){if(fightData)battle(dt);else if(t>=BRAWL_TIME)haul(true)}
+ }else if(phase==='fight'){if(fightData)battle(dt);else if(autoFight){autoBars(t);if(t>=autoFight.dur)haul(true)}}
  else if(phase==='haul'){if(t-dt<HAUL_TIME*.8&&t>=HAUL_TIME*.8)splashSound(.12,520,.14);if(t>=HAUL_TIME)caught()}
  else if((phase==='caught'&&t>=2.2)||(phase==='lose'&&t>=1.65))stop()
 }
@@ -972,7 +983,7 @@ function angler(a,h,i,t,manual){
  a.save();if(right&&!manual){a.translate(390,0);a.scale(-1,1)}
  if(manual){
   x=361;y=h+17;
-  const strength=fight&&fightData?fightData.ten/100:.35;
+  const strength=fight&&(fightData||autoFight)?(fightData||autoFight).ten/100:.35;
   const pull=fight?(28*strength+5*Math.sin(t*6)):!fl?dip*27:0;
   const sweep=thrown?Math.sin(q*Math.PI*2)*Math.sin(q*Math.PI):0;
   tx=248+wave*1.4+sweep*105;ty=h*.535+wave-pull*.17-82*bend+pull-h*.2*(haul?ease(recover/.45):stage==='caught'?1-ease((e-.25)/.7):0);
@@ -990,7 +1001,7 @@ function angler(a,h,i,t,manual){
   }
   let scale=size/sh;
   // A big fish: the angler leans back, crouches and shakes with effort.
-  const strain=own&&fight&&!fightData?1:0,squat=strain*(.05+.025*Math.sin(t*13)),drawn=size*(1-squat);
+  const strain=own&&autoFight?1:0,squat=strain*(.05+.025*Math.sin(t*13)),drawn=size*(1-squat);
   const shift=thrown?(-5*bend+6*Math.sin(Math.PI*fly)):haul?-4*Math.sin(recover*Math.PI):strain?-6+1.8*Math.sin(t*43):0;
   let ax=center+shift,ay=feet-5+wave*.65;
   const handX=ax+(hx-sx-sw/2)*scale,handY=ay-(sy+sh-hy)*scale*(1-squat);
@@ -1011,7 +1022,7 @@ function angler(a,h,i,t,manual){
   }
   if(haul)angle=-.28-1.25*ease((recover-.04)/.42)+.4*ease((recover-.8)/.2);
   if(stage==='caught')angle=-1.13+.7*ease((e-.25)/.7);
-  if(fight)angle=own&&!fightData&&!manual?-.02+.17*Math.sin(t*6.3)+.07*Math.sin(t*17):-.24+.12*Math.sin(t*5);
+  if(fight)angle=own&&autoFight&&!manual?-.02+.17*Math.sin(t*6.3)+.07*Math.sin(t*17):-.24+.12*Math.sin(t*5);
   const len=Math.min(85,size*.775);
   tx=x+Math.cos(angle)*len;ty=y+Math.sin(angle)*len+wave+(!fl?dip*12:0);
   dx=thrown?-bend*17:0;dy=-8-dip*6-(fight?17:0)+(thrown?bend*30:0)-recover*13;
@@ -1020,7 +1031,7 @@ function angler(a,h,i,t,manual){
   const L=Math.hypot(tx-x,ty-y)||1,nx=-(ty-y)/L,ny=(tx-x)/L;let f=0;
   if(thrown){const r=q-.42;f+=-bend*.34*L+(r>0?.32*L*Math.exp(-4.4*r)*Math.sin(r*30):0)}
   else if(haul)f+=.2*L*Math.sin(Math.PI*sat(recover/.85))*(1+.3*Math.sin(t*21));
-  else if(fight)f+=(own&&!fightData&&!manual?.17:.07)*L*(1+(own&&!fightData?.6:1)*Math.sin(t*9));
+  else if(fight)f+=(own&&autoFight&&!manual?.17:.07)*L*(1+(own&&autoFight?.6:1)*Math.sin(t*9));
   else if(bite)f+=.05*L*dip;
   else f+=.012*L*Math.sin(t*1.7+i);
   dx+=nx*f;dy+=ny*f
@@ -1032,7 +1043,7 @@ function angler(a,h,i,t,manual){
  const hit={x:fx,y:fy};
  // Surface trail and spray reveal motion, while species stays concealed.
  if(fight){
-  const wild=own&&!manual&&!fightData,r=manual?1:wild?.55:.2;
+  const wild=own&&!manual&&!!autoFight,r=manual?1:wild?.55:.2;
   if(wild)fx=Math.min(fx,326);
   const moving=n=>[fx+r*(Math.sin(n*2.09)*66+Math.cos(n*3.43)*18),fy+r*(Math.cos(n*2.81)*26+13*Math.sin(n*5.2))];
   for(let j=9;j>0;j--){
@@ -1181,7 +1192,6 @@ function btn(s,k,v='',cls='btn'){return '<button class="'+cls+'" data-act="'+k+'
 const caption=(s,t='')=>'<div class="flex"><h3>'+s+'</h3><small>'+t+'</small></div>';
 const label=s=>'<div class="label">'+s+'</div>';
 function photo(s){return '<img src="'+artURL(s)+'" alt="'+s.name+'">'}
-function toolPhoto(k,v){return kImg(k,v)}
 function empty(s,ico='bag'){return '<div class="empty">'+icon(ico)+s+'</div>'}
 function rank(s){return '<b style="color:'+colors[s.rar]+'">'+RAR[s.rar]+'</b>'}
 function sign(g){return [...g].map(i=>DB.gen[i]).join(' · ')}
@@ -1203,11 +1213,21 @@ function paint(){
 
  showLoc();renderRig();updateControls()
 }
+// 메인 아래의 채비 4칸. 실제 장르와 수역의 세팅(rig)과 재고(stock)만 보여주고, 누르면 가방의 그 종류가 열립니다.
+const shortCount=n=>n<1e4?fmt(n):n<1e8?Math.floor(n/1e3)/10+'만':'1억+';
 function renderRig(){
- function item(k,title,n){return toolPhoto(k,rig(k))+'<span><b>'+title+'</b><small>'+n+'</small></span><i>›</i>'}
- $('rigBtn').innerHTML=item('rod','장비',GENRES[S.genre].short+' · '+rig('rod').n);
- $('baitBtn').innerHTML=item('bait',rig('bait').n,stock()?'남은 수량 '+fmt(stock())+'개':'<em class="kDown">소진 · 눌러서 보충</em>');renderPrep();renderGenreBar()
+ const cell=(k,name,say,count='')=>{const b=$(k+'Btn');b.innerHTML='<span class="rgK">'+kImg(k,rig(k))+KINDS[k]+count+'</span><b>'+name+'</b>';b.disabled=false;b.setAttribute('aria-label',KIND_NAME[k]+' '+say)};
+ const r=rig('reel'),l=rig('line').n.split(' '),n=stock(),size=l.pop();
+ cell('rod',rig('rod').n,rig('rod').n);
+ cell('reel',r.n+' <i>'+reelSize(r,S.genre)+'</i>',r.n+' '+reelSize(r,S.genre));
+ if(noReel(S.genre)){const b=$('reelBtn');b.innerHTML='<span class="rgK">릴</span><b>필요 없음</b>';b.disabled=true;b.setAttribute('aria-label','릴, '+GENRES[S.genre].name+'에는 필요 없음')}
+ cell('line',l.join(' ')+' <i>'+size+'</i>',rig('line').n);
+ cell('bait',rig('bait').n,rig('bait').n+(n?', 남은 수량 '+fmt(n)+'개':', 소진, 눌러서 보충'),n?'<em>×'+shortCount(n)+'</em>':'<em class="kDown">소진</em>');
+ // 칸이 글자 크기에 비해 좁으면(작은 화면, 글자 확대) 2×2로 바꿉니다.
+ $('rig').classList.toggle('two',$('dock').clientWidth/4<4.6*parseFloat(getComputedStyle(document.documentElement).fontSize));
+ renderPrep();renderGenreBar()
 }
+window.addEventListener('resize',()=>renderRig());
 function catchRow(f,mode){
  const s=species(f.id);
  let t=(mode==='bag'?btn(photo(s)+'<small>'+(f.lock?'잠금 해제':'잠그기')+'</small>','lockFish',f.key,'lockBtn'):photo(s))+'<div class="grow"><b>'+s.name+(f.big?' ★ 대물':f.semi?' ☆ 준대물':'')+'</b><small>'+f.len+' cm · '+amount(f.w)+'</small></div>';
@@ -1218,7 +1238,7 @@ let page='',arg='',stack=[],region='I',book='I',qPlace='',qBook='',haveOnly=fals
 const titles={gear:'가방',record:'기록',settings:'설정',places:'국내 낚시 포인트',bag:'내 쿨러',dex:'물고기 도감',shop:'상점',tank:'내 수조',detail:'어종 정보',profile:'내 정보',odds:'입질 확률',help:'낚시 안내',champ:'챔피언쉽',rank:'랭킹',tv:'생생조과통',cancel:'진행 중인 낚시',restore:'백업 불러오기',bulk:'판매 확인'};
 function show(name,val='',back=false){
  if(!paused){
-  returnFocus=document.activeElement;stack=[];gearTab='rod';kBrowse='';region='A';book=isFresh()?'I':'sea';qPlace='';qBook='';haveOnly=false
+  returnFocus=document.activeElement;stack=[];gearTab='rod';kBrowse=kZone='';region='A';book=isFresh()?'I':'sea';qPlace='';qBook='';haveOnly=false
  }else if(!back)stack.push([page,arg,B.scrollTop]);
  kClose(false);
  if(name==='places'&&!back)mapOnly=val[0]==='@'?val.slice(1):'';
@@ -1427,7 +1447,6 @@ $('app').addEventListener('click',e=>{
 });
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 
-$('baitBtn').dataset.val='bait';
 window.addEventListener('mulbit:weather',()=>{lastMark=''});
 paint();voyageTick();setInterval(()=>{if(!paused)voyageTick()},5000);requestAnimationFrame(frame);startRoom();
 

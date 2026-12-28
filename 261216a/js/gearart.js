@@ -427,9 +427,10 @@
   const waves = (y, c = '#bff3ff') => line('M10 ' + y + 'q13-11 27 0t27 0 27 0 27 0', INK, 11) + line('M10 ' + y + 'q13-11 27 0t27 0 27 0 27 0', c, 6);
   const sideFish = (c, belly, h, fin) => path('M92 60l28-24q-7 24 0 48z', shade(c), INK, 5) + path('M44 ' + (62 - h) + 'q18-22 38-6l-4 14z', fin || dark(c, .2), INK, 5) + path('M8 62Q34 ' + (60 - h * 1.5) + ' 102 60 38 ' + (64 + h * 1.5) + ' 8 62z', shade(c, 'v'), INK, 5) + path('M14 65Q50 ' + (64 + h * 1.15) + ' 92 62 50 70 14 65z', belly, null) + circ(30, 56, 6, '#ffffff', INK, 3.4) + circ(30, 56, 2.4, INK, null);
   const GENRE_ART = {
-    // 수역 탭: 산과 강, 파도와 해
+    // 권역 탭: 산과 강(r), 파도와 해(o), 배(s)
     r: ['#3d9a6b', () => path('M4 82L42 26 66 62 84 40 124 82z', shade('#7cc36a', 'v'), INK, 6) + path('M42 26l12 18-10 6-8-4-8 2z', '#ffffff', null) + path('M3 82H125V98Q122 121 100 124H28Q6 121 3 98z', '#3d9ad0', INK, 5) + waves(102)],
     o: ['#f0a04a', () => circ(88, 40, 20, '#ffe27a', INK, 6) + path('M0 74Q20 30 56 40 82 50 74 72 62 58 52 70 60 88 90 86L125 80V98Q122 121 100 124H28Q6 121 3 98z', shade('#3aa0e0', 'v'), INK, 6) + path('M14 66Q28 44 54 48', null, '#ffffff', 7) + waves(106)],
+    s: ['#2a6fa0', () => rect(54, 18, 38, 28, 6, shade('#f4f8fb'), INK, 6) + rect(62, 25, 22, 11, 2, '#3a86d8', INK, 3) + line('M40 46V14', INK, 9) + line('M40 46V14', '#f4f8fb', 4) + path('M40 12l-20 9 20 8z', '#ffd36c', INK, 4) + path('M4 46h120l-18 36H26z', shade('#e8502f', 'v'), INK, 6) + line('M14 58h100', '#fff3cf', 6) + waves(94)],
     // 배스와 웜
     U: ['#2f8a63', () => group('translate(6 -6) scale(.98)', sideFish('#8cc152', '#f6f7d2', 27) + line('M46 58h40', '#3f6f2c', 6) + line('M10 63l18 3', INK, 4)) + cord('M18 100q12-18 24-4t24 0 24-2 20-6', '#ff7fb0', 11, 8)],
     // 붉은 장찌와 물결

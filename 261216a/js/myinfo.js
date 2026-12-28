@@ -31,7 +31,7 @@ function heroPaint() {
 function profileView() {
   const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), wait = [0, 1].map(u => biteWait(u, r, e, l, S.genre));
   const row = (k, a, text, more = '') => '<div class="kSet"><button data-act="kKindGo" data-val="' + k + '" aria-label="' + KIND_NAME[k] + ' ' + a.n + ', 가방에서 바꾸기">' + kImg(k, a) + '<small>' + KINDS[k] + '</small><b>' + a.n + '</b><span>' + text + '</span>' + (more ? '' : '<i>›</i>') + '</button>' + more + '</div>';
-  return '<div class="kSet kGenre"><button data-act="genreSheet" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
+  return '<div class="kSet kGenre"><button data-act="genreSheet" data-val="all" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
     row('rod', r, tierBadge(r.tier)) +
     (noReel(S.genre) ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>' + DB.gen[S.genre] + '</span></div></div>' : row('reel', e, '규격 ' + reelSize(e, S.genre) + ' · 호환')) +
     row('line', l, l.lb + ' lb') + row('bait', b, stock() ? fmt(stock()) + '개' : '<em class="kDown">소진</em>', '<button class="btn" data-act="kRefill" data-val="' + b.id + '" aria-label="' + b.n + ' 보충">보충</button>') +

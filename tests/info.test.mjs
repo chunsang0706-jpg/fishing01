@@ -14,7 +14,7 @@ async function game(opts, run) {
 }
 const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
 const act = (p, name, val) => p.locator('#sheet [data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click();
-const pick = async (p, key) => { const w = '[data-act=kWater][data-val=' + (key[1] || (('UD').includes(key[0]) ? 'r' : 'o')) + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
+const pick = async (p, key) => { const w = '[data-act=kZone][data-val=' + (/^(D|U|Wr)$/.test(key) ? 'fresh' : 'BTJ'.includes(key[0]) ? 'boat' : 'land') + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
 const at = p => p.evaluate(() => page + ':' + gearTab);
 
 test('진입: 프로필은 내 정보, 톱니는 설정, 장비·미끼 버튼은 가방의 해당 종류', () => game({}, async p => {
@@ -24,7 +24,8 @@ test('진입: 프로필은 내 정보, 톱니는 설정, 장비·미끼 버튼�
   await act(p, 'settings'); assert.match(await p.locator('#sheetBody').textContent(), /소리.*진동.*계정.*tester@example\.com.*로그아웃/s);
   await act(p, 'vib'); assert.equal((await state(p)).vib, false); await act(p, 'back'); assert.equal(await at(p), 'profile:rod'); await act(p, 'close');
   await p.click('#hud [data-act=settings]'); assert.equal(await p.locator('#title').textContent(), '설정'); await act(p, 'close');
-  await p.click('#rigBtn'); assert.equal(await at(p), 'gear:rod'); await act(p, 'close');
+  await p.click('#rodBtn'); assert.equal(await at(p), 'gear:rod'); await act(p, 'close');
+  await p.click('#lineBtn'); assert.equal(await at(p), 'gear:line'); await act(p, 'close');
   await p.click('#baitBtn'); assert.equal(await at(p), 'gear:bait');
 }));
 
