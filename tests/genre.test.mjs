@@ -147,7 +147,7 @@ test('기존 저장 데이터: 이전 저장본을 열고 장르를 바꿔도 �
 }));
 
 test('새 장르: 공통 자료에 등록하면 상점·선택창·메인·지도에 나오고 이전 저장본도 열림', () => game({}, async p0 => {
-  const save = await state(p0), edit = html => html.replace('function spriteURL(', "for(const f of DB.fish)if(f.gen.includes('U'))f.gen+='Y';for(const k of ['rod','reel'])for(const a of DB.gear[k])if(a.fit.includes('U'))a.fit+='Y';DB.gear.bait.find(a=>a.id===45).g+='Y';\nfunction spriteURL(").replace('const DB={', "GENRES.Y={name:'플라이낚시',short:'플라이',water:'r',at:{fresh:4}};\nconst DB={");
+  const save = await state(p0), edit = html => html.replace('function spriteURL(', "for(const f of DB.fish)if(f.gen.includes('U'))f.gen+='Y';for(const a of DB.gear.rod)if(a.fit.includes('U'))a.fit+='Y';DB.gear.bait.find(a=>a.id===45).g+='Y';\nfunction spriteURL(").replace('const DB={', "GENRES.Y={name:'플라이낚시',short:'플라이',water:'r',reels:'sm',at:{fresh:4}};\nconst DB={");
   await game({ save, patch: { file: 'game.html', edit } }, async p => {
     assert.equal((await state(p)).gold, save.gold); assert.ok((await state(p)).sets.Y); assert.deepEqual(await vals(p, '#genreBar .gBtns button'), ['D', 'U', 'Wr', 'Y']); await act(p, 'genrePick', 'Y'); assert.equal((await state(p)).genre, 'Y');
     await p.evaluate(() => show('shop', 'rod')); assert.ok((await vals(p, '.gTabs button')).includes('Y')); assert.equal(await p.locator('.kItem').count(), 5); await act(p, 'close'); await act(p, 'places'); assert.ok((await vals(p, '#pointInfo .gBtns button')).includes('Y')); await p.evaluate(() => { closeSheet(); genreSheet(); }); assert.ok((await vals(p, '.gCell')).includes('Y'));

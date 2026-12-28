@@ -146,12 +146,9 @@
 
   // ---- 릴 ----
   const REELS = {
-    2000: ['#7f98a8', '#5fd0e0'], 2001: ['#3f7f4f', '#d2e86a'], 2002: ['#2b6fa8', '#ffffff'], 2003: ['#6a4fc0', '#7dfcd0'], 2004: ['#e6ebf2', '#ffb759'],
-    2010: ['#c9a873', '#5a7f95'], 2011: ['#3a7d90', '#ffe08a'], 2012: ['#33415c', '#ff8a5c'], 2013: ['#4f5d73', '#8de4ff'], 2014: ['#23263a', '#ffd34d'],
-    2020: ['#d6533f', '#ffe08a'], 2021: ['#2f8a4c', '#101d18'], 2022: ['#59616f', '#ff5757'], 2023: ['#b07c3f', '#fff0c9'], 2024: ['#eef1f7', '#4b6fff'],
-    2030: ['#8794a1', '#d8504e'], 2031: ['#1f5a8c', '#ffffff'], 2032: ['#1b8f8a', '#ffd36c'], 2033: ['#2a2f45', '#5fe6ff'], 2034: ['#c79a35', '#1b5f78'],
-    2040: ['#6a7078', '#e2553d'], 2041: ['#a32d2d', '#ffd9a0'], 2042: ['#46536b', '#ffb03a'], 2043: ['#3a2b57', '#8dfc9a'], 2044: ['#1c1f2b', '#ff6a3d'],
-    2050: ['#dfe4ea', '#3a86ff'], 2051: ['#2d9c6b', '#e8ff7a'], 2052: ['#c4472f', '#ffe08a'], 2053: ['#2b2f3d', '#ffe13d'], 2054: ['#d8b04a', '#5a2fb0']
+2100: ['#7f98a8', '#5fd0e0'], 2101: ['#3f7f4f', '#d2e86a'], 2102: ['#2b6fa8', '#ffffff'], 2103: ['#6a4fc0', '#7dfcd0'], 2104: ['#e6ebf2', '#ffb759'],
+    2110: ['#8794a1', '#d8504e'], 2111: ['#1f5a8c', '#ffffff'], 2112: ['#1b8f8a', '#ffd36c'], 2113: ['#2a2f45', '#5fe6ff'], 2114: ['#c79a35', '#1b5f78'],
+    2120: ['#6a7078', '#e2553d'], 2121: ['#a32d2d', '#ffd9a0'], 2122: ['#46536b', '#ffb03a'], 2123: ['#3a2b57', '#8dfc9a'], 2124: ['#1c1f2b', '#ff6a3d']
   };
   function knob(x, y, t, acc, big) {
     const k = big ? 1.35 : 1;
@@ -168,9 +165,9 @@
     if (t === 3) return times(3, i => path('M' + (x - 4) + ' ' + r1(y - h * .6 + i * h * .48) + 'l8 2.600-8 2.800z', INK, null));
     return times(5, i => rect(x - 4.6, y - h * .72 + i * h * .32, 9, 2.8, 1.4, i % 2 ? c : INK, null));
   }
-  function spinning(id, t, [c, acc], kind) {
-    // 스피닝릴 옆모습. surf는 길고 큰 원뿔 스풀, big은 두꺼운 바디와 큰 손잡이.
-    const surf = kind === 'surf', big = kind === 'big', sh = surf ? 27 : big ? 25 : 20, sx = surf ? 9 : 15, cy = 66, back = big ? 27 : 21, bx = big ? 84 : 82;
+  function spinning(id, t, [c, acc], big) {
+    // 스피닝릴 옆모습. big은 두꺼운 바디와 큰 손잡이.
+    const sh = big ? 25 : 20, sx = 15, cy = 66, back = big ? 27 : 21, bx = big ? 84 : 82;
     let o = path('M' + (bx - 24) + ' 10h' + (big ? 48 : 42) + 'q4 0 4 3.500t-4 3.500h-14l-4 ' + (big ? 32 : 34) + 'h-14l2-' + (big ? 32 : 34) + 'h-12q-4 0-4-3.500t4-3.500z', shade(dark(c, .1)));
     // 바디
     o += [circ(bx, cy, back, shade(c)), path('M' + (bx - back) + ' ' + (cy - 18) + 'h' + (back + 6) + 'q18 4 18 20t-20 18h-' + (back + 4) + 'z', shade(c)), path('M' + (bx - back) + ' ' + (cy - 20) + 'l' + (back + 8) + ' 2 14 14-6 20-16 8h-' + back + 'z', shade(c)), path('M' + (bx - back) + ' ' + (cy - 20) + 'q34-4 40 14 2 20-16 28l-24 2z', shade(c)) + path('M' + (bx - 2) + ' ' + (cy + 8) + 'l14 -2-7 12z', INK, null), path('M' + (bx - back) + ' ' + (cy - 22) + 'l26 0 18 16-2 16-16 14-26 2z', shade(c)) + path('M' + (bx + 4) + ' ' + (cy - 14) + 'l12 11-2 10', null, GOLD, 2.4)][t];
@@ -178,12 +175,12 @@
     o += path('M40 ' + (cy - sh - 3) + 'h14q10 4 10 ' + (sh + 3) + 't-10 ' + (sh + 3) + 'h-14z', shade(mix(c, '#30384a', .35)));
     if (t >= 3) o += path('M50 ' + (cy - sh + 6) + 'q7 8 7 ' + (sh - 6) + 't-7 ' + (sh - 6) + 'z', INK, null) + (t === 4 ? line('M46 ' + cy + 'h16', GOLD, 2.6) : '');
     // 스풀: 줄이 감긴 앞부분과 치마
-    const lineCol = [ '#e6f3c4', '#8fd2ff', '#ff9f6b', '#c9ffdf', '#ffd36c'][t], fx = surf ? 34 : 33;
-    o += surf ? path('M' + sx + ' ' + (cy - sh * .62) + 'L' + fx + ' ' + (cy - sh * .84) + 'V' + (cy + sh * .84) + 'L' + sx + ' ' + (cy + sh * .62) + 'Z', shade(lineCol, 'v')) + times(5, i => line('M' + (sx + 4 + i * 5) + ' ' + r1(cy - sh * (.65 + i * .035)) + 'V' + r1(cy + sh * (.65 + i * .035)), dark(lineCol, .3), 1.2)) : rect(sx + 5, cy - sh * .78, fx - sx - 5, sh * 1.56, 2, shade(lineCol, 'v')) + times(3, i => line('M' + (sx + 9 + i * 4) + ' ' + r1(cy - sh * .74) + 'V' + r1(cy + sh * .74), dark(lineCol, .3), 1.2));
+    const lineCol = [ '#e6f3c4', '#8fd2ff', '#ff9f6b', '#c9ffdf', '#ffd36c'][t], fx = 33;
+    o += rect(sx + 5, cy - sh * .78, fx - sx - 5, sh * 1.56, 2, shade(lineCol, 'v')) + times(3, i => line('M' + (sx + 9 + i * 4) + ' ' + r1(cy - sh * .74) + 'V' + r1(cy + sh * .74), dark(lineCol, .3), 1.2));
     o += rect(fx, cy - sh, big ? 14 : 12, sh * 2, 3, shade(t === 4 ? GOLD : acc, 'v')) + spoolHoles(t, fx + (big ? 7 : 6), cy, sh * 1.3, lite(acc));
-    o += rect(sx, cy - sh * (surf ? .8 : .95), 5.4, sh * (surf ? 1.6 : 1.9), 2.4, shade(STEEL, 'v')) + rect(sx - 5, cy - 8 - t % 2 * 2, 6, 16 + t % 2 * 4, 2, shade(t % 2 ? acc : c, 'v'));
+    o += rect(sx, cy - sh * .95, 5.4, sh * 1.9, 2.4, shade(STEEL, 'v')) + rect(sx - 5, cy - 8 - t % 2 * 2, 6, 16 + t % 2 * 4, 2, shade(t % 2 ? acc : c, 'v'));
     // 베일
-    o += cord('M52 ' + (cy - sh - 1) + 'Q' + (sx + 2) + ' ' + (cy - sh - (surf ? 12 : 16)) + ' ' + (sx + 10) + ' ' + (cy - 4), t === 4 ? GOLD : STEEL, 2.6, 2.8) + circ(53, cy - sh - 1, 4, shade(STEEL));
+    o += cord('M52 ' + (cy - sh - 1) + 'Q' + (sx + 2) + ' ' + (cy - sh - 16) + ' ' + (sx + 10) + ' ' + (cy - 4), t === 4 ? GOLD : STEEL, 2.6, 2.8) + circ(53, cy - sh - 1, 4, shade(STEEL));
     // 핸들
     const hx = bx + 4, hy = cy + 2, arm = big ? 7 : 5.4;
     o += circ(hx, hy, big ? 10 : 8, shade(mix(c, '#ffffff', .25)));
@@ -191,23 +188,6 @@
     else if (t === 4) o += cord('M' + hx + ' ' + hy + 'q16 4 10 20q-2 8 6 14', GOLD, arm) + knob(hx + 15, hy + 37, 4, acc, big);
     else o += cord('M' + hx + ' ' + hy + 'L' + (hx + 14 - t * 2) + ' ' + (hy + 32), [STEEL, STEEL, 0, dark(c, .1)][t] || STEEL, arm) + knob(hx + 14 - t * 2, hy + 35, t, acc, big);
     return o + circ(hx, hy, 3.4, t >= 3 ? GOLD : INK, INK, 1.6);
-  }
-  function lowProfile(id, t, [c, acc]) {
-    // 캐스팅 베이트릴: 위에서 본 낮은 바디, 가운데 스풀, 오른쪽 더블 핸들
-    const y0 = 30, y1 = 96;
-    let o = rect(30, 100, 46, 8, 3, shade('#59616f')) + rect(44, 92, 18, 12, 2, shade('#59616f'));
-    o += path(['M22 40q0-10 10-10h44q8 0 8 10v46q0 12-12 12H36q-14 0-14-14z', 'M20 48q2-18 16-18h40q8 0 8 10v44q0 14-14 14H38q-20-4-18-26z', 'M18 40l12-10h46l8 8v50l-10 10H32l-14-12z', 'M24 32l12-6h34l14 8v52l-8 12H30l-10-14z', 'M16 46l16-18h42l10 10v46l-12 14H34l-18-18z'][t], shade(c));
-    // 스풀 창과 줄
-    o += rect(34, 46, 38, 32, 3, INK) + rect(38, 48, 30, 28, 2, shade(['#e6f3c4', '#c8ff9a', '#ff9f6b', '#fff0c9', '#9fb8ff'][t], 'v')) + times(4, i => line('M' + (44 + i * 6) + ' 49V75', '#0d173055', 1.4)) + (t >= 2 ? rect(34, 46, 6, 32, 1, shade(acc, 'v')) + rect(66, 46, 6, 32, 1, shade(acc, 'v')) : '');
-    // 줄 고르개와 클러치
-    o += rect(46 + t * 2, 33, 12, 8, 2, shade(t === 4 ? GOLD : STEEL)) + rect(34, 82, 38, 9, 4, shade(mix(c, '#30384a', .45)));
-    o += [circ(27, 62, 3.4, acc), line('M24 52q8 10 0 20', acc, 3.4), path('M22 52l7 5-7 5zM22 66l7 5-7 5z', acc, INK, 1.4), times(3, i => circ(28, 50 + i * 11, 2.8, INK, null)), path(ngon(27, 62, 7, 4, 0, 3), GOLD, INK, 1.6)][t];
-    // 스타드랙과 더블 핸들
-    o += rect(82, 56, 12, 14, 2, shade(STEEL)) + path(ngon(96, 63, 13, [4, 5, 6, 5, 8][t], .3, 6.500), shade(acc));
-    const reach = [26, 28, 31, 30, 33][t], tilt = [0, 4, -5, 6, -6][t];
-    o += cord('M' + (104 + tilt) + ' ' + (63 - reach) + 'Q' + (t === 4 ? 98 : 104) + ' 63 ' + (104 - tilt) + ' ' + (63 + reach), t >= 3 ? dark(c, .1) : STEEL, 6);
-    if (t === 3) o += circ(104 + 3, 50, 1.6, INK, null) + circ(104 - 3, 76, 1.6, INK, null);
-    return o + circ(104, 63, 5, shade(t === 4 ? GOLD : STEEL)) + knob(104 + tilt, 63 - reach, t, acc) + knob(104 - tilt, 63 + reach, t, acc);
   }
   function drum(id, t, [c, acc]) {
     // 선상 베이트릴: 둥근 드럼과 가로축, 앞쪽의 파워 핸들
@@ -223,27 +203,10 @@
     else o += cord('M' + (x + 2) + ' ' + (y + 1) + (t === 4 ? 'q24-6 26 8t14 18' : 'L' + (x + ax) + ' ' + (y + ay)), t >= 3 ? GOLD : STEEL, 7) + knob(x + ax + 3, y + ay + 3, t, acc, true);
     return o + circ(x + 2, y + 1, 5, shade(STEEL));
   }
-  function electric(id, t, [c, acc]) {
-    // 전동릴: 네모난 모터 하우징과 액정 화면, 전원 케이블
-    let o = cord('M30 96Q12 100 14 ' + (112 - t), '#3a4152', 5) + rect(8, 106 - t, 12, 11, 3, shade(acc)) + rect(42, 98, 44, 10, 3, shade('#59616f'));
-    o += path(['M20 44q0-10 10-10h62q10 0 10 10v44q0 12-12 12H32q-12 0-12-12z', 'M18 52l14-18h58l14 14v40l-10 12H28l-10-12z', 'M20 40h16l6-8h44l6 8h12v46q0 14-14 14H34q-14 0-14-14z', 'M16 50l18-16h52l18 10v36l-18 20H36L16 84z', 'M18 46q6-14 22-14h44q18 0 20 16v36q0 16-18 16H38q-18 0-20-18z'][t], shade(c));
-    // 액정
-    const s = [[34, 40, 44, 26], [36, 40, 46, 22], [44, 38, 34, 28], [36, 40, 48, 26], [34, 38, 50, 28]][t];
-    o += rect(...s, 4, '#1a2438') + rect(s[0] + 4, s[1] + 4, s[2] - 8, s[3] - 8, 2, ['#a9d8b0', '#d8ff9a', '#ffd9a0', '#ffe96b', '#c4b0ff'][t], INK, 1.4);
-    const lx = s[0] + 9, ly = s[1] + s[3] / 2;
-    o += [line('M' + lx + ' ' + ly + 'h22', INK, 4), line('M' + lx + ' ' + (ly + 4) + 'v-4m7 4v-7m7 7v-10m7 10v-5', INK, 3.400), circ(lx + 8, ly, 5, 'none', INK, 3), path('M' + (lx + 17) + ' ' + (ly - 9) + 'l-9 10h6l-3 8 10-11h-6z', INK, null), path('M' + (lx + 2) + ' ' + (ly + 5) + 'l0-10 6 5 7-7 7 7 6-5 0 10z', INK, null)][t];
-    // 버튼과 방열판
-    o += [circ(34, 82, 6, shade(acc)), circ(32, 80, 5, shade(acc)) + circ(46, 82, 5, shade('#e2553d')), times(5, i => rect(28 + i * 8, 72, 4, 20, 2, INK, null)), path('M28 72h26l-6 18H34z', shade(acc)) + line('M34 78h14', INK, 2.6), circ(38, 82, 9, shade(acc)) + circ(38, 82, 9, 'none', GOLD, 2)][t];
-    // 스풀 쪽 줄과 핸들
-    o += rect(60, 72, 24, 20, 3, INK) + rect(63, 74, 18, 16, 1, shade(acc, 'v'));
-    const [kx, ky] = [[108, 104], [110, 38], [112, 100], [110, 104], [111, 34]][t];
-    o += circ(98, 72, 9, shade(STEEL)) + cord('M98 72L' + (kx - 1) + ' ' + ky, t >= 3 ? GOLD : STEEL, 6.4) + knob(kx - 2, ky, t, acc) + circ(98, 72, 3.4, INK, null);
-    if (t === 2 || t === 4) o += cord('M' + (s[0] + s[2] + 6) + ' 40v-14', STEEL, 5) + circ(s[0] + s[2] + 6, 24, 5, shade(acc));
-    return o;
-  }
   function reel(id) {
     const a = item('reel', id), t = a.tier || 0, col = REELS[id] || ['#7f98a8', GOLD];
-    return ({ '범용 스피닝릴': () => spinning(id, t, col), '원투 스피닝릴': () => spinning(id, t, col, 'surf'), '빅게임 스피닝릴': () => spinning(id, t, col, 'big'), '캐스팅 베이트릴': () => lowProfile(id, t, col), '선상 베이트릴': () => drum(id, t, col), '전동릴': () => electric(id, t, col) }[a.kind] || (() => spinning(id, t, col)))();
+// 크기는 스풀·몸통·손잡이의 윤곽으로 구분합니다: 소형은 작고 가는 스피닝릴, 중형은 둥근 드럼릴, 대형은 두꺼운 몸통과 큰 손잡이의 스피닝릴
+    return a.size === 'm' ? group('translate(6 7) scale(.9)', drum(id, t, col)) : a.size === 'l' ? spinning(id, t, col, true) : group('translate(11 12) scale(.83)', spinning(id, t, col));
   }
 
   // ---- 낚싯줄 ----

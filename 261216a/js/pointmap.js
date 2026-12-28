@@ -145,13 +145,13 @@ function pointInfo(p) {
 // 고른 장르의 입질 비중과 채비. 확률은 이동했을 때와 같은 odds()로, 그 장르에 걸어 둔 미끼 기준입니다.
 const MAP_ODDS = 6;
 function mapOddsView(p, key) {
-  const x = genreKit(key), lack = genreLack(key), o = odds(p, key[0], x.bait), best = bestBait(p, key), wait = [0, 1].map(u => biteWait(u, x.rod, x.reel, x.line, key[0]));
+  const x = genreKit(key), lack = genreLack(key), o = odds(p, key[0], x.bait), best = bestBait(p, key), kit = kitStats(x.rod, x.reel, x.line, key[0]);
   const bait = (t, a, more = '') => '<div class="mapBait"><small>' + t + '</small>' + kImg('bait', a) + '<b>' + a.n + '<small class="' + (kStock(a) ? '' : 'kDown') + '">' + (kStock(a) ? '보유 ' + fmt(kStock(a)) + '개' : '없음') + '</small></b>' + more + '</div>', buy = a => btn('구매', 'mapBuy', key + ':' + a.id);
   return label('현재 선택한 낚시법의 입질 비중') + '<p class="note">' + genreFull(key) + ' · 미끼 ' + x.bait.n + ' · ' + month() + '월 ' + slots[slot()] + ' · ' + temperature(p) + '°C</p>' +
     (o.length ? '<div id="mapOdds">' + oddsBars(o, mapMore ? o.length : MAP_ODDS) + '</div>' + (o.length > MAP_ODDS ? btn(mapMore ? '적게 보기 ▴' : '전체 ' + o.length + '종 보기 ▾', 'mapOdds', '', 'btn wide') : '') : empty('지금 이 조건에서 입질할 어종이 없어요.', 'fish')) +
     (lack.length ? '<div class="kPeek gLack"><p><b>' + lack.map(k => KIND_NAME[k]).join(', ') + ' 부족</b><small>이 장르에 쓸 장비가 없어요.</small></p>' + btn('상점에서 장비 보기', 'mapShop', key + ':' + lack[0], 'goldBtn') + '</div>' : '') +
     '<div class="mapBaits">' + bait('지금 미끼', x.bait, x.n < LOW_BAIT ? buy(x.bait) : '') + (best && best.a.id !== x.bait.id && best.share > 0 ? bait('추천 미끼', best.a, kStock(best.a) < LOW_BAIT ? buy(best.a) : '') : '') + '</div>' +
-    '<p class="note">' + (best && best.share > 0 ? '추천 미끼는 지금 대상어 입질 비중이 가장 높은 미끼예요 (' + best.share.toFixed(1) + '%). ' : '') + '채비 ' + [x.rod, x.reel, x.line].filter(Boolean).map(a => a.n).join(' · ') + ', 예상 입질 대기 ' + sec1(wait[0]) + '~' + sec1(wait[1]) + '초</p>';
+    '<p class="note">' + (best && best.share > 0 ? '추천 미끼는 지금 대상어 입질 비중이 가장 높은 미끼예요 (' + best.share.toFixed(1) + '%). ' : '') + '채비 ' + [x.rod, x.reel, x.line].filter(Boolean).map(a => a.n).join(' · ') + ', 권장 제압 중량 ' + kit.kg + ' kg, 평균 입질 대기 ' + sec1(kit.avg) + '초</p>';
 }
 const moveText = () => moveWait() > 0 ? waitText() + ' 뒤' : '이동';
 setInterval(() => { const b = $('moveBtn'); if (b && page === 'places') { b.textContent = moveText(); b.disabled = moveWait() > 0; $('moveNote').hidden = !b.disabled; } }, 500);

@@ -31,7 +31,7 @@ test('진입: 프로필은 내 정보, 톱니는 설정, 장비·미끼 버튼�
 
 test('장비 탭: 실제 세팅과 같은 값, 각 행은 가방의 해당 종류로', () => game({}, async p => {
   await p.evaluate(() => { stop(); S.genre = 'U'; S.own.rod.push(1002); S.sets.U.rod = 1002; paint(); show('profile'); });
-  const text = await p.locator('#sheetBody').textContent(), want = await p.evaluate(() => { const r = ['rod', 'reel', 'line'].map(rig), w = [0, 1].map(u => biteWait(u, ...r, 'U').toFixed(1)); return [rig('rod').n, 'T3 어드밴스', '규격 ' + reelSize(rig('reel'), 'U'), rig('line').lb + ' lb', stock() + '개', S.bag.length + ' / ' + cool().c, w.join('~') + '초', rigPower(...r, 'U').toFixed(1)]; });
+  const text = await p.locator('#sheetBody').textContent(), want = await p.evaluate(() => { const r = ['rod', 'reel', 'line'].map(rig), x = kitStats(...r, 'U'); return [rig('rod').n, 'T3', '소형 · 제어 5', '9 kg · 대기 −10%', stock() + '개', S.bag.length + ' / ' + cool().c, x.lo.toFixed(1) + '~' + x.hi.toFixed(1) + '초', x.avg.toFixed(1) + '초', '30/100', '8 kg', '낚싯대가 한계']; });
   for (const x of want) assert.ok(text.includes(x), x);
   for (const k of ['rod', 'reel', 'line', 'bait', 'cool']) { await act(p, 'kKindGo', k); assert.equal(await at(p), 'gear:' + k); await act(p, 'kMode', 'profile'); }
 }));
@@ -86,15 +86,15 @@ test('쿨러 카드: 보관량과 모자란 자리 표시', () => game({}, async
   const text = await p.locator('.kGrid').textContent(); assert.match(text, /보관 45 \/ 60마리/); assert.match(text, /5마리 넘쳐서 교체 불가/);
 }));
 
-test('상점 분류와 조건: 소재·규격·필터 개수·초기화가 실제 데이터와 일치', () => game({}, async p => {
+test('상점 분류와 조건: 소재·크기·필터 개수·초기화가 실제 데이터와 일치', () => game({}, async p => {
   await p.evaluate(() => show('shop', 'line')); const was = await state(p), names = () => p.locator('.kItem .kName b').allTextContents();
   for (const [m, n] of [['PE', 10], ['카본', 7], ['나일론', 7], ['', 24]]) { await act(p, 'kMat', m); assert.equal((await names()).length, n, m); }
   await act(p, 'kFilter'); await act(p, 'kToggle', 'afford'); await act(p, 'kToggle', 'unowned'); assert.match(await p.locator('.kFilter').textContent(), /필터 2/); await p.locator('#kDrawer .goldBtn').click();
   const l = await names(); assert.ok(l.length > 5 && l.length < 24); assert.ok(!l.includes('PE 1호')); assert.equal(await p.evaluate(() => document.activeElement.className.includes('kFilter')), true);
   await act(p, 'kFilter'); await act(p, 'kClear'); await p.keyboard.press('Escape'); assert.equal((await names()).length, 24); assert.equal(await p.locator('.kFilter').textContent(), '필터');
   await act(p, 'kKind', 'rod'); await pick(p, 'L'); await act(p, 'kKind', 'reel');
-  const sizes = await p.locator('[data-k=size] option').evaluateAll(x => x.map(o => o.value)); assert.deepEqual(sizes, ['', '3000', '150', '8000']);
-  await p.selectOption('[data-k=size]', '8000'); assert.equal((await names()).length, 5); await pick(p, 'B'); assert.equal((await names()).length, 10, '없는 규격 조건은 남지 않음');
+  const sizes = await p.locator('[data-k=size] option').evaluateAll(x => x.map(o => o.value)); assert.deepEqual(sizes, ['', 's', 'm', 'l']);
+  await p.selectOption('[data-k=size]', 's'); assert.equal((await names()).length, 5); await pick(p, 'B'); assert.equal((await names()).length, 10, '없는 크기 조건은 남지 않음');
   await act(p, 'kKind', 'cool'); await act(p, 'kSort', 'power'); assert.equal((await names())[0], '고급 진공 쿨러'); await act(p, 'kSort', 'price'); assert.equal((await names())[0], '기본 아이스박스'); await act(p, 'kGroup'); assert.equal(await at(p), 'shop:reel', '장비로 돌아오면 보던 종류');
   assert.deepEqual(await state(p), was);
 }));

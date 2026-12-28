@@ -1,16 +1,18 @@
 // 게임 진행 상태를 계정(Supabase public.game_saves)에 저장해서 어느 브라우저에서도 이어서 할 수 있게 합니다.
 // - 시작할 때: 계정 저장본과 이 브라우저 저장본 중 더 최근 것을 사용합니다.
+// - 미리보기 주소(병합 전 확인용)에서는 불러오기만 하고 올리지 않습니다. 확인하다가 운영 계정의 저장본이 바뀌지 않게 합니다.
 // - 플레이 중: 저장이 일어나면 10초 안에 계정에 올리고, 창을 닫거나 숨길 때도 올립니다.
 (function () {
   var cfg = window.MULBIT_CONFIG, sb = window.mulbitSb;
   if (!sb || typeof window.currentSave !== 'function') return;
+  var preview = /-fishing01\.[^.]+\.workers\.dev$/.test(location.hostname);
   var ready = false, timer = 0, token = null, lastSent = '', userId = null;
 
   function snapshot() { try { return JSON.stringify(window.currentSave()); } catch (e) { return ''; } }
 
   async function upload() {
     clearTimeout(timer); timer = 0;
-    if (!ready || !userId) return;
+    if (preview || !ready || !userId) return;
     var body = snapshot();
     if (!body || body === lastSent) return;
     var data = JSON.parse(body);
@@ -20,7 +22,7 @@
   }
   function uploadSoon() { if (ready && !timer) timer = setTimeout(upload, 10000); }
   function uploadOnExit() {
-    if (!ready || !token || !userId) return;
+    if (preview || !ready || !token || !userId) return;
     var body = snapshot();
     if (!body || body === lastSent) return;
     var data = JSON.parse(body);
@@ -61,6 +63,7 @@
     window.mulbitUpload = upload;
     upload();
     window.dispatchEvent(new Event('mulbit:ready'));
+    if (preview) setTimeout(function () { window.tell('미리보기예요. 여기서 한 플레이는 이 브라우저에만 저장돼요.', 6000); }, 8500);
   }
   start();
 })();

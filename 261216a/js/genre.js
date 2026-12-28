@@ -2,20 +2,20 @@
 // game.html의 상태(S, K, page ...)와 계산 함수(odds, methods, withdraw ...)를 함께 씁니다.
 
 // ---- 장르 자료 ----
-// 새 장르는 여기에 한 줄을 더하고, 어종의 gen, 낚싯대·릴의 fit, 미끼의 g에 같은 글자(한 글자)를 넣으면 모든 화면에 나옵니다.
+// 새 장르는 여기에 한 줄을 더하고, 어종의 gen, 낚싯대의 fit, 미끼의 g에 같은 글자(한 글자)를 넣으면 모든 화면에 나옵니다.
 //   water: 할 수 있는 수역(r 민물, o 바다). 둘 다면 낚싯대·릴·줄은 함께 쓰고 미끼만 따로 고릅니다.
-//   at: 할 수 있는 낚시터 종류와 그곳에서 보여줄 순서.  noReel: 릴을 쓰지 않음.  float: 찌를 보고 챔질함.
+//   at: 할 수 있는 낚시터 종류와 그곳에서 보여줄 순서.  noReel: 릴을 쓰지 않음.  reels: 쓸 수 있는 릴 크기(s 소형, m 중형, l 대형). 첫 글자가 기본 지급 릴입니다.  float: 찌를 보고 챔질함.
 //   아이콘은 js/gearart.js의 GENRE_ART. 없으면 낚싯바늘 그림을 씁니다.
 const GENRES = {
   D: { name: '민물 대낚시', short: '대낚시', water: 'r', at: { fresh: 1 }, noReel: true, float: true },
-  U: { name: '민물 루어', short: '루어', water: 'r', at: { fresh: 2 } },
-  F: { name: '바다 찌낚시', short: '찌낚시', water: 'o', at: { land: 1, boat: 5 }, float: true },
-  W: { name: '원투낚시', short: '원투', water: 'ro', at: { fresh: 3, land: 2 } },
-  L: { name: '바다 루어', short: '루어', water: 'o', at: { land: 3, boat: 4 } },
-  B: { name: '선상 외수질·다운샷', short: '외수질·다운샷', water: 'o', at: { boat: 1 } },
-  T: { name: '타이라바', short: '타이라바', water: 'o', at: { boat: 2 } },
-  G: { name: '에깅', short: '에깅', water: 'o', at: { land: 4 } },
-  J: { name: '빅게임', short: '빅게임', water: 'o', at: { boat: 3 } }
+  U: { name: '민물 루어', short: '루어', water: 'r', reels: 'sm', at: { fresh: 2 } },
+  F: { name: '바다 찌낚시', short: '찌낚시', water: 'o', reels: 'sm', at: { land: 1, boat: 5 }, float: true },
+  W: { name: '원투낚시', short: '원투', water: 'ro', reels: 'lm', at: { fresh: 3, land: 2 } },
+  L: { name: '바다 루어', short: '루어', water: 'o', reels: 'sml', at: { land: 3, boat: 4 } },
+  B: { name: '선상 외수질·다운샷', short: '외수질·다운샷', water: 'o', reels: 'ml', at: { boat: 1 } },
+  T: { name: '타이라바', short: '타이라바', water: 'o', reels: 'ml', at: { boat: 2 } },
+  G: { name: '에깅', short: '에깅', water: 'o', reels: 'sm', at: { land: 4 } },
+  J: { name: '빅게임', short: '빅게임', water: 'o', reels: 'l', at: { boat: 3 } }
 };
 const WATERS = { r: '민물', o: '바다' }; // 물의 종류. 미끼와 세팅 키(Wr, Wo)를 나눕니다.
 const ZONES = { fresh: '민물', land: '바다', boat: '선상' }; // 권역: 낚시터와 상점 탭의 분류(placeKind와 같은 값). 선상도 물은 바다(o)입니다.
