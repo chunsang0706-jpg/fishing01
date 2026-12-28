@@ -11,7 +11,7 @@ const USER = { id: 'test-user', email: 'tester@example.com', user_metadata: { ni
 const FAKE_SUPABASE = `window.supabase={createClient(){const cloud=window.__cloud||null;
  const ok=d=>Promise.resolve({data:d,error:null}),user=${JSON.stringify(USER)};
  return {auth:{getUser:()=>ok({user}),getSession:()=>ok({session:{access_token:'t',user}}),onAuthStateChange(f){f('INITIAL_SESSION',{access_token:'t',user});return {data:{subscription:{unsubscribe(){}}}}},signOut:()=>ok(null)},
- from(t){return {insert:()=>ok(null),upsert(v){window.__upserts=(window.__upserts||[]).concat(v);return ok(null)},select(){const q={eq:()=>q,maybeSingle:()=>ok(t==='game_saves'?cloud:null),then:(a,b)=>ok([]).then(a,b)};return q}}},rpc:()=>ok(null)}}};`;
+ from(t){return {insert:()=>ok(null),upsert(v){window.__upserts=(window.__upserts||[]).concat(v);return ok(null)},select(){const q={eq:()=>q,maybeSingle:()=>ok(t==='game_saves'?cloud:null),then:(a,b)=>ok([]).then(a,b)};return q}}},rpc:(n,a)=>{(window.__calls=window.__calls||[]).push([n,a]);const v=(window.__rpc||{})[n];return v===undefined?Promise.resolve({data:null,error:{message:'no '+n}}):ok(JSON.parse(JSON.stringify(typeof v==='function'?v(a):v)))}}}};`;
 
 export async function serve(dir) {
   const server = http.createServer(async (req, res) => {
@@ -28,20 +28,21 @@ export async function serve(dir) {
 export const launch = () => chromium.launch();
 
 // save: 시작 저장본(없으면 새 계정), cloud: 계정 저장본 행, scale: 캡처 배율
-export async function openGame(browser, url, { width = 390, height = 844, save, savedAt, cloud, scale = 1, mobile = true } = {}) {
+export async function openGame(browser, url, { width = 390, height = 844, save, savedAt, cloud, rpc, scale = 1, mobile = true } = {}) {
   const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, locale: 'ko-KR' });
   const page = await context.newPage(); page.setDefaultTimeout(8000);
   page.problems = [];
   page.on('pageerror', e => page.problems.push(String(e)));
   page.on('console', m => { if (m.type() === 'error' && !/404|ERR_/.test(m.text())) page.problems.push(m.text()); });
   await page.route('**/vendor/supabase.js', r => r.fulfill({ contentType: 'text/javascript', body: FAKE_SUPABASE }));
-  await page.addInitScript(({ user, key, save, savedAt, cloud }) => {
+  await page.addInitScript(({ user, key, save, savedAt, cloud, rpc }) => {
+    window.__rpc = rpc || {};
     if (cloud) window.__cloud = cloud;
     if (sessionStorage.getItem('seeded')) return;
     sessionStorage.setItem('seeded', '1');
     localStorage.setItem('sb-athwcovrfgtaayygdmni-auth-token', JSON.stringify({ access_token: 't', user }));
     if (save) { localStorage.setItem(key, JSON.stringify(save)); localStorage.setItem(key + ':at', String(savedAt || Date.now())); }
-  }, { user: USER, key: SAVE_KEY, save, savedAt, cloud });
+  }, { user: USER, key: SAVE_KEY, save, savedAt, cloud, rpc });
   await page.goto(url + '/game.html');
   await page.waitForFunction(() => { try { return !!S && document.getElementById('gold').textContent; } catch { return false; } });
   return page;
