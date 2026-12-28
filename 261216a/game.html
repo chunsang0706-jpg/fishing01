@@ -607,12 +607,12 @@ function autoGauge(f,q){
  const mid=(f.lo+f.hi)/2,t=q*f.dur,rush=Math.max(...FIGHT_RUSH.map(c=>Math.exp(-(((q-c)/.05)**2)))),calm=1-.65*ease((q-.78)/.2);
  let ten=mid+(8*Math.sin(t*2.3+f.seed)+4*Math.sin(t*4.1+f.seed*1.7))*calm*(1-rush)+rush*((f.hi-f.lo)/2+13);
  ten=lerp(45,ten,ease(q/.1));if(!f.win)ten=lerp(ten,98,ease((q-.86)/.14));
- return {life:f.rest+(from-f.rest)*left,ten:clamp(ten,0,100),say:rush>.45?'물고기 돌진':FIGHT_RUSH.some(c=>q>c&&q<c+.11)?'텐션 회복':'자동 제압 중'}
+ return {life:f.rest+(from-f.rest)*left,ten:clamp(ten,0,100),say:!f.win&&q>.9?'한계예요!':rush>.45?'물고기 돌진':FIGHT_RUSH.some(c=>q>c&&q<c+.11)?'텐션 회복':'자동 제압 중'}
 }
 function autoBars(t){
  const f=autoFight;Object.assign(f,autoGauge(f,t/f.dur));
  $('pointer').style.left=f.ten+'%';$('hp').style.width=100*f.life+'%';$('hpText').textContent='체력 '+Math.round(100*f.life)+'%';
- const a=$('advice');a.textContent=f.say;a.style.color=f.say==='물고기 돌진'?'#ffdd88':'#82ffbe'
+ const a=$('advice');a.textContent=f.say;a.style.color=f.say==='한계예요!'?'#ff958a':f.say==='물고기 돌진'?'#ffdd88':'#82ffbe'
 }
 function haul(fromFight=false){
  haulFromFight=fromFight;fightEnd=clock-enter;change('haul');splashSound(.2,1700,.7);tone(680,.13);tone(920,.09,.18);
