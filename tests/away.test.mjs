@@ -81,6 +81,12 @@ db('추가 구매: 저장본의 순번·잔액·수량으로 다시 확인하고
   const both = await Promise.all([buy(store, A, { id: 1010, nth: 2, price: 3000, rev: 1 }), buy(store, A, { id: 1010, nth: 2, price: 3000, rev: 1 })]).then(l => l.map(x => x.rev || 0).sort()); assert.deepEqual(both, [0, 2]); const d = (await row('game_saves'))[0].data; assert.deepEqual([d.gold, d.qty[1010]], [500, 2]);
   assert.match((await buy(store, A, { id: 1010, nth: 3, price: 5000, rev: 2 })).why, /부족/);
 });
+db('랭킹: 화면이 올리든 서버가 정산하든 되돌린 뒤든 레벨과 경험치 칸이 저장본을 따라감', async () => {
+  const same = async n => { const r = (await row('game_saves'))[0]; assert.deepEqual([r.lv, Number(r.xp)], [r.data.lv, r.data.xp], n); return r; };
+  await upload(A, fresh({ lv: 12, xp: 34 })); assert.equal((await same('화면')).lv, 12);
+  await settle(store, A, Date.now() + 60 * 6e4); const r = await same('서버'); assert.equal(r.data.tab, 'server'); assert.ok(r.lv > 12 || r.xp > 34);
+  await pg.exec('begin'); await pg.exec(sql('rollback/auto_fishing.sql').replace(/^select cron\..*$/gm, '')); await upload(A, fresh({ rev: 9, lv: 20, xp: 5 })); assert.equal((await same('되돌린 뒤')).lv, 20); await pg.exec('rollback');
+});
 db('되돌리기 SQL을 실행하면 예전 저장 방식으로 돌아감', async () => {
   await pg.exec('begin'); await pg.exec(sql('rollback/auto_fishing.sql').replace(/^select cron\..*$/gm, '')); await upload(A, fresh({ rev: 9 })); await upload(A, fresh({ rev: 1 })); assert.equal((await row('game_saves'))[0].data.rev, 1); await pg.exec('rollback');
 });

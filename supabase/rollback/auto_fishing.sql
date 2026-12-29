@@ -7,5 +7,10 @@ drop trigger if exists game_saves_auto on public.game_saves;
 drop trigger if exists point_weather_logged on public.point_weather;
 drop function if exists public.sync_auto_session(), public.log_point_weather(), public.auto_claim(int), public.auto_commit(uuid, int, jsonb, jsonb, timestamptz);
 create or replace function public.touch_game_save() returns trigger language plpgsql set search_path = '' as $$
-begin new.updated_at = now(); return new; end $$;
+begin
+  new.updated_at = now();
+  new.lv = floor(public.save_level(new.data, 'lv', 1, 100000))::int;
+  new.xp = public.save_level(new.data, 'xp', 0, 1000000000000);
+  return new;
+end $$;
 drop table if exists public.auto_events, public.auto_sessions, public.point_weather_log;
