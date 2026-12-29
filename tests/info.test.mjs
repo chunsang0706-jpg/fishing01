@@ -22,7 +22,7 @@ test('진입: 프로필은 내 정보, 톱니는 설정, 장비·미끼 버튼�
   await p.click('.profile'); assert.equal(await at(p), 'profile:rod'); assert.equal(await p.locator('#title').textContent(), '내 정보');
   assert.doesNotMatch(await p.locator('#sheet').textContent(), /@/, '이메일은 프로필 요약에 없음');
   await act(p, 'settings'); assert.match(await p.locator('#sheetBody').textContent(), /소리.*진동.*계정.*tester@example\.com.*로그아웃/s);
-  await act(p, 'vib'); assert.equal((await state(p)).vib, false); await act(p, 'back'); assert.equal(await at(p), 'profile:rod'); await act(p, 'close');
+  if (await p.evaluate(() => canVibrate())) { await act(p, 'vib', 0); assert.equal((await state(p)).vib, 0); assert.ok(await p.locator('[data-act=vibTest]').isDisabled()); await act(p, 'vib', 3); assert.equal((await state(p)).vib, 3); } else assert.match(await p.locator('.vibBox').textContent(), /이 기기에서는 화면으로 입질을 알려드려요/); await act(p, 'back'); assert.equal(await at(p), 'profile:rod'); await act(p, 'close');
   await p.click('#hud [data-act=settings]'); assert.equal(await p.locator('#title').textContent(), '설정'); await act(p, 'close');
   await p.click('#rodBtn'); assert.equal(await at(p), 'gear:rod'); await act(p, 'close');
   await p.click('#lineBtn'); assert.equal(await at(p), 'gear:line'); await act(p, 'close');
@@ -64,8 +64,8 @@ test('가방에서 보충: 구매하면 같은 미끼로 돌아와 수량 갱신
   await p.evaluate(() => { S.inv[43] = 5; show('gear', 'bait'); }); const was = await state(p);
   await act(p, 'kPick', 43); await act(p, 'kStockUp'); assert.equal(await at(p), 'shop:bait'); assert.ok(await p.locator('#kN').isVisible());
   await p.click('#kDrawer [data-act=kClose]'); assert.equal(await at(p), 'gear:bait'); assert.equal(await p.evaluate(() => document.activeElement.dataset.val), '43'); assert.deepEqual(await state(p), was);
-  await act(p, 'kPick', 43); await act(p, 'kStockUp'); await act(p, 'kQty', 5); await p.click('#kBuyBait');
-  assert.equal(await at(p), 'gear:bait'); assert.match(await p.locator('#kDrawer').textContent(), /보유 155개/); const s = await state(p); assert.equal(s.gold, 4200); assert.deepEqual(s.sets, was.sets, '구매만으로 미끼가 바뀌지 않음');
+  await act(p, 'kPick', 43); await act(p, 'kStockUp'); await p.fill('#kN', '150'); await p.click('#kBuyBait');
+  assert.equal(await at(p), 'gear:bait'); assert.match(await p.locator('#kDrawer').textContent(), /보유 155개/); const s = await state(p); assert.equal(s.gold, 5000 - 150 * (await p.evaluate(() => get('bait', 43).p))); assert.deepEqual(s.sets, was.sets, '구매만으로 미끼가 바뀌지 않음');
   assert.equal(await p.evaluate(() => stack.length), 0);
 }));
 

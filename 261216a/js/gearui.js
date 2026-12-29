@@ -44,8 +44,7 @@ const kFor = (k, a) => k === 'bait' ? sign(a.g).replace('원투낚시', '원투�
 const kBase = () => get('bait', fresh().sets[nowKey()].bait);
 const kMem = () => kMemo[page + gearTab] ??= { filter: 'fit', sort: page === 'shop' ? 'rec' : 'worn', afford: false, unowned: false, mat: '', size: '' };
 const kTile = () => page + gearTab + kView().key;
-// 줄 소재. 모노 줄은 나일론으로 묶습니다.
-const kMat = a => /PE/.test(a.n) ? 'PE' : /카본/.test(a.n) ? '카본' : '나일론';
+const kMat = lineMat; // 줄 소재 (js/balance.js)
 const kSizes = v => Object.keys(REEL_SIZE).filter(z => K.reel.some(a => a.size === z && kFits('reel', a, v)));
 // 지금 걸려 있는 상점 조건. 목록 위에 보이는 소재·크기도 함께 셉니다.
 function kFilters(v) {
@@ -58,7 +57,10 @@ const starred = (k, id) => (S.fav || []).includes(k + '-' + id);
 const sec1 = n => n.toFixed(1), kgText = n => +n.toFixed(1) + ' kg';
 // 다른 장비는 그대로 두고 k만 a로 바꿨을 때의 채비
 function kRig(k, a, v) { const r = { rod: kWorn('rod', v), reel: kWorn('reel', v), line: kWorn('line', v) }; if (r[k]) r[k] = a; return r; }
-const kKit = (k, a, v) => { const r = kRig(k, a, v); return kitStats(r.rod, r.reel, r.line, v.g); };
+// 입질 대기에는 지금 날씨와 자동낚시의 거치 수도 반영합니다. 이곳에서 못 하는 장르는 날씨를 빼고 계산합니다.
+const kKit = (k, a, v) => { const r = kRig(k, a, v); return kitStats(r.rod, r.reel, r.line, v.g, multFor(v.key, v.here ? point() : { id: '' }, r.rod.id)); };
+// 제압 시간과 안전 폭을 비교하는 기준 무게: 지금 채비의 권장 중량(두 장비에 같은 무게를 씀)
+const kAimKg = (k, v) => kKit(k, kWorn(k, v), v).kg;
 // 추천순에 쓰는 수치. 실제 채비에 반영되는 값이라, 다른 장비가 한계인 중량 증가는 개선으로 치지 않습니다. dir 1은 클수록, -1은 작을수록 좋음
 function kRaw(k, a, v) {
   if (k === 'cool') return [[a.c, 1]];
@@ -74,9 +76,10 @@ function kStats(k, a, v) {
   const ctl = num('종합 제어력', x.ctl, ' / 100'), wait = { n: '예상 입질 대기', v: x.avg, t: '평균 ' + sec1(x.avg) + '초', dir: -1, d: n => sec1(n) + '초' };
   const kg = { ...num('종합 권장 중량', x.kg), t: x.kg + ' kg', d: kgText, note: k !== 'reel' && a.kg !== wear.kg && x.kg === kKit(k, wear, v).kg && x.neck && x.neck !== k ? KINDS[x.neck] + ' 한계로 동일' : '' };
   ctl.d = n => fmt(n);
-  if (k === 'rod') return [num('제어력', a.ctl), { ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, ctl, kg];
-  if (k === 'reel') return [{ n: '크기', v: 0, t: reelSize(a), dir: 0 }, num('제어력', a.ctl), pct, ctl, wait];
-  return [{ ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, pct, kg, wait];
+  const w = kAimKg(k, v), fight = { n: w + ' kg 자동 제압', v: autoTime(w, x), t: sec1(autoTime(w, x)) + '초', dir: -1, d: n => sec1(n) + '초' }, half = manualFight(w, x).half, safe = { n: w + ' kg 안전 구간', v: half * 2, t: sec1(half * 2) + '%', dir: 1, d: n => sec1(n) + '%p' };
+  if (k === 'rod') return [num('제어력', a.ctl), { ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, ctl, fight, safe, kg, ...(rodLimit(v.g) > 1 ? [wait] : [])];
+  if (k === 'reel') return [{ n: '크기', v: 0, t: reelSize(a), dir: 0 }, num('제어력', a.ctl), pct, ctl, wait, fight, safe];
+  return [{ ...num('권장 제압 중량', a.kg), t: a.kg + ' kg', d: kgText }, pct, kg, wait, { n: '텐션 흔들림', v: newFight(w, x, 0).surge, t: Math.round(newFight(w, x, 0).surge * 100) + '%', dir: -1, d: n => Math.round(n * 100) + '%p', word: ['안정', '흔들림'] }];
 }
 function kChange(cur, next) {
   if (next.note) return '<span class="kSame">' + next.note + '</span>';
@@ -84,7 +87,7 @@ function kChange(cur, next) {
   if (!next.dir) return cur.t === next.t ? '' : '<span class="kSame">다름</span>';
   if (Math.abs(diff) < 1e-9 || !/[1-9]/.test(text)) return '<span class="kSame">같음</span>';
   const good = diff * next.dir > 0;
-  return '<span class="' + (good ? 'kUp' : 'kDown') + '">' + (diff > 0 ? '▲ ' : '▼ ') + text + (next.dir < 0 ? diff < 0 ? ' 빠름' : ' 느림' : '') + '</span>';
+  return '<span class="' + (good ? 'kUp' : 'kDown') + '">' + (diff > 0 ? '▲ ' : '▼ ') + text + (next.dir < 0 ? ' ' + (next.word || ['빠름', '느림'])[diff < 0 ? 0 : 1] : '') + '</span>';
 }
 // 비교표 아래의 설명: 대기 범위와 한계가 되는 장비, 규격
 function kFacts(k, a, v) {
@@ -92,6 +95,8 @@ function kFacts(k, a, v) {
   const x = kKit(k, a, v), t = [];
   if (k !== 'reel') t.push((x.neck ? '이 채비의 권장 중량은 ' + josa(KINDS[x.neck], '이', '가') + ' 한계예요.' : '낚싯대와 줄의 권장 중량이 같아요.') + ' 더 무거운 물고기도 도전할 수 있어요.');
   if (k !== 'rod') t.push('이 장비의 효과는 ' + waitWord(a.wait) + '. 입질 대기는 ' + sec1(x.lo) + '~' + sec1(x.hi) + '초 사이예요. 어종별 입질 비중은 바뀌지 않아요.');
+  if (k !== 'line') { const wear = kKit(k, kWorn(k, v), v); if (x.ctl === 100 && wear.ctl === 100 && a.id !== kWorn(k, v).id) t.push('두 채비 모두 제어력이 최대 100이라 제압 성능은 같아요.'); }
+  t.push('꽝과 랜딩 이탈 확률은 장비로 바뀌지 않아요.');
   if (k === 'line') t.push('규격 ' + a.n.split(' ').pop() + ' · ' + a.lb + ' lb (권장 중량은 게임 안의 기준이에요)');
   return '<p class="note">' + t.join('<br>') + '</p>';
 }
@@ -143,13 +148,14 @@ function kPrice(k, a, w) {
   const more = '<small>비교 ›</small>';
   if (k !== 'bait' && a.id === w.id) return '<span class="kTag wear">✓ ' + (k === 'cool' ? '사용 중' : '착용 중') + '</span>';
   if (k !== 'bait' && kOwned(k, a)) return '<span class="kTag own">보유' + more + '</span>';
-  return a.p <= S.gold ? '<span class="kTag buy">' + fmt(a.p) + '원' + more + '</span>' : '<span class="kTag poor">' + fmt(a.p) + '원<small>' + fmt(a.p - S.gold) + '원 부족</small></span>';
+  const one = k === 'bait' ? '1개 ' : '';
+  return a.p <= S.gold ? '<span class="kTag buy">' + one + fmt(a.p) + '원' + more + '</span>' : '<span class="kTag poor">' + one + fmt(a.p) + '원<small>' + fmt(a.p - S.gold) + '원 부족</small></span>';
 }
 const kOn = k => k === 'bait' || k === 'cool' ? '사용 중' : '착용 중';
 function kSay(k, a, v, w) {
   // 화면 낭독기가 읽는 상품 한 줄
   const n = kStock(a), shop = page === 'shop';
-  return [a.n, TIERS[a.tier] && TIERS[a.tier].code + ' ' + TIERS[a.tier].name, k === 'bait' ? '보유 ' + n + '개' : kMain(k, a, v), a.id === w.id && kOn(k), !kFits(k, a, v) && kFor(k, a) + ' 전용', starred(k, a.id) && '즐겨찾기', shop && (k === 'bait' || !kOwned(k, a)) && (k === 'bait' ? a.q + '개 ' : '') + fmt(a.p) + '원' + (a.p > S.gold ? ', ' + fmt(a.p - S.gold) + '원 부족' : '')].filter(Boolean).join(', ');
+  return [a.n, TIERS[a.tier] && TIERS[a.tier].code + ' ' + TIERS[a.tier].name, k === 'bait' ? '보유 ' + n + '개' : kMain(k, a, v), a.id === w.id && kOn(k), !kFits(k, a, v) && kFor(k, a) + ' 전용', starred(k, a.id) && '즐겨찾기', shop && (k === 'bait' || !kOwned(k, a)) && (k === 'bait' ? '1개 ' : '') + fmt(a.p) + '원' + (a.p > S.gold ? ', ' + fmt(a.p - S.gold) + '원 부족' : '')].filter(Boolean).join(', ');
 }
 // 가방의 미끼 격자 한 칸
 function kCell(a, view) {
@@ -159,8 +165,8 @@ function kCell(a, view) {
 // 목록 한 줄: 그림, 모델명과 차이, 오른쪽 고정 폭 가격(상점) 또는 착용 표시(가방)
 function kRow(a, view, rec) {
   const k = gearTab, v = kAim(k, a, view), w = kWorn(k, v), shop = page === 'shop', on = a.id === w.id, fit = kFits(k, a, v), n = kStock(a), aim = Object.keys(a.tb || {}).slice(0, 3).join(', ');
-  const spec = k === 'rod' || k === 'reel' || k === 'line' ? kMain(k, a, v) : k === 'bait' ? a.q + '개 묶음 · 보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '', uses = view.all ? ' · ' + zoneKeys(view.z).filter(x => kFits(k, a, kAt(x))).map(genreShort).join('·') : '';
-  const why = !fit ? kFor(k, a) + ' 전용' : k === 'cool' && kOwned(k, a) && !on ? kBlock(k, a, v) ? S.bag.length + (ready() ? 0 : 1) - a.c + '마리 넘쳐서 교체 불가' : '교체 가능' : '';
+  const spec = k === 'rod' || k === 'reel' || k === 'line' ? kMain(k, a, v) : k === 'bait' ? '보유 ' + fmt(n) + '개' : k === 'cool' ? (on ? '보관 ' + S.bag.length + ' / ' + a.c + '마리' : '최대 ' + a.c + '마리') : '', uses = view.all ? ' · ' + zoneKeys(view.z).filter(x => kFits(k, a, kAt(x))).map(genreShort).join('·') : '';
+  const why = !fit ? kFor(k, a) + ' 전용' : k === 'rod' && kOwned(k, a) && rodCap(a) > 1 ? rodMore(a, shop) : k === 'cool' && kOwned(k, a) && !on ? kBlock(k, a, v) ? S.bag.length + S.live.length - a.c + '마리 넘쳐서 교체 불가' : '교체 가능' : '';
   const hint = k === 'bait' ? '대상어 ' + (aim || '특정 어종 없음') : kHint(k, a, v, w);
   return '<button class="kItem' + (on ? ' cur' : '') + (fit ? '' : ' off') + '" data-act="kPick" data-val="' + a.id + '" aria-label="' + kSay(k, a, v, w) + '">' + kPic(k, a) +
     '<span class="kText"><span class="kName">' + (rec ? '<b><i class="kRec">추천</i> ' : '<b>') + a.n + '</b>' + '</span>' + (spec ? '<span class="kNum">' + spec + uses + '</span>' : '') +
@@ -245,13 +251,13 @@ function kFilterView() {
 // 지금 장착할 수 없는 이유. 비어 있으면 가능
 function kBlock(k, a, v) {
   if (!kFits(k, a, v)) return kGenreName(v.key) + '에서는 쓸 수 없어요 (' + kFor(k, a) + ' 전용)';
-  const over = S.bag.length + (ready() ? 0 : 1) - a.c; // 던져 둔 채비가 있으면 곧 잡을 1마리 자리도 필요
+  const over = S.bag.length + S.live.length - a.c; // 던져 둔 채비마다 곧 잡을 1마리 자리도 필요
   if (k === 'cool') return over > 0 ? '물고기를 담을 자리가 ' + fmt(over) + '마리 모자라 바꿀 수 없어요' : '';
-  return v.cur && ['fight', 'haul'].includes(phase) ? '파이팅이 끝난 뒤 바꿀 수 있어요' : '';
+  return v.cur && inFight() ? '파이팅이 끝난 뒤 바꿀 수 있어요' : '';
 }
 function kQty(a) {
-  // 묶음 수 확인: 1 이상의 정수만
-  const n = /^\d{1,7}$/.test(kCount.trim()) ? Number(kCount) : 0, cost = a.p * n, add = a.q * n;
+  // 수량 확인: 1 이상의 정수만
+  const n = /^\d{1,7}$/.test(kCount.trim()) ? Number(kCount) : 0, cost = a.p * n, add = n;
   const why = n < 1 ? '1 이상의 정수로 입력하세요' : kStock(a) + add > 1e7 ? '한 번에 살 수 있는 수량을 넘었어요' : cost > S.gold ? fmt(cost - S.gold) + '원 부족' : '';
   return { n, cost, add, why };
 }
@@ -276,7 +282,8 @@ function kDrawerView() {
     const next = kStats(k, a, v), old = kStats(k, w, v);
     h += '<div class="kTable' + (solo ? ' one' : '') + '">' + next.map((x, i) => '<div><span>' + x.n + '</span>' + (solo ? '' : '<b>' + old[i].t + '</b>') + '<b>' + x.t + '</b>' + (solo ? '' : '<em>' + kChange(old[i], x) + '</em>') + '</div>').join('') + '</div>' + kFacts(k, a, v);
   }
-  if (k === 'bait') h += (fit ? kBaitInfo(a, v, w) : '') + '<p class="kLine">' + a.q + '개 묶음 · 보유 ' + fmt(kStock(a)) + '개</p>';
+  if (k === 'bait') h += (fit ? kBaitInfo(a, v, w) : '') + '<p class="kLine">1개 ' + fmt(a.p) + '원 · 보유 ' + fmt(kStock(a)) + '개</p>';
+  if (k === 'rod' && have && rodCap(a) > 1) h += rodBox(a, v);
   if (k !== 'cool' && !same) h += '<p class="kLine">적용할 낚시법 · <b>' + kGenreName(v.key) + '</b></p>';
   h += '<p class="kLine">쓸 수 있는 낚시법 · ' + kFor(k, a) + '</p>';
   if (bothWaters(v.g) && k !== 'bait' && k !== 'cool' && !same) h += '<p class="note">장착하면 ' + DB.gen[v.g] + '의 민물·바다 세팅이 함께 바뀌어요. 다른 낚시법은 그대로예요.</p>';
@@ -287,10 +294,10 @@ function kDrawerView() {
   const no = t => '<button class="btn" disabled>' + t + '</button>', wear = have && !same ? block ? no(k === 'bait' ? '사용 불가' : '장착 불가') : btn(what + (k === 'bait' || k === 'cool' ? '사용하기' : '장착하기'), 'kWear', a.id, 'btn kEq') : '';
   if (k === 'bait' && shop) {
     const max = Math.max(1, Math.floor(S.gold / a.p));
-    qty = '<div class="kQty"><div class="kPacks">' + [1, 5, 10].map(n => btn(n + '묶음', 'kQty', n, 'btn' + (kCount === String(n) ? ' on' : ''))).join('') + '</div><div class="kStep">' + '<button class="btn" data-act="kQty" data-val="-" aria-label="한 묶음 빼기">−</button><input id="kN" type="text" inputmode="numeric" autocomplete="off" maxlength="7" aria-label="살 묶음 수" value="' + escapeText(kCount) + '"><button class="btn" data-act="kQty" data-val="+" aria-label="한 묶음 더하기">+</button><span>묶음</span></div></div>';
+    qty = '<div class="kQty"><div class="kPacks">' + [10, 50].map(n => btn('+' + n + '개', 'kQty', '+' + n, 'btn')).join('') + '</div><div class="kStep">' + '<button class="btn" data-act="kQty" data-val="-" aria-label="1개 빼기">−</button><input id="kN" type="text" inputmode="numeric" autocomplete="off" maxlength="7" aria-label="살 개수" value="' + escapeText(kCount) + '"><button class="btn" data-act="kQty" data-val="+" aria-label="1개 더하기">+</button><span>개</span></div></div>';
     money = '<div class="kMoney" id="kSum" aria-live="polite"></div>';
     acts = wear + '<button class="goldBtn" id="kBuyBait" data-act="kBuy" data-val="' + a.id + '">구매하기</button>';
-    qty += '<p class="note">미끼를 사도 지금 쓰는 미끼는 바뀌지 않아요. 지금 돈으로 ' + (a.p <= S.gold ? '최대 ' + fmt(max) + '묶음까지 살 수 있어요.' : '한 묶음도 살 수 없어요.') + '</p>';
+    qty += '<p class="note">미끼를 사도 지금 쓰는 미끼는 바뀌지 않아요. 지금 돈으로 ' + (a.p <= S.gold ? '최대 ' + fmt(max) + '개까지 살 수 있어요.' : '1개도 살 수 없어요.') + '</p>';
   } else if (k === 'bait') acts = (wear || no(kStock(a) ? '사용 중' : '소진')) + btn('상점에서 보충', 'kStockUp', '', 'goldBtn');
   else if (same) acts = no(k === 'cool' ? '사용 중' : '착용 중');
   else if (have) acts = wear;
@@ -310,7 +317,6 @@ function kSum() {
   const a = get('bait', kPicked), q = kQty(a), b = $('kBuyBait');
   box.innerHTML = q.n < 1 ? '<span class="kDown">' + q.why + '</span>' : '<span>' + fmt(q.add) + '개 <b>' + fmt(q.cost) + '원</b></span><span>구매 후 재고 <b>' + fmt(kStock(a) + q.add) + '개</b></span><span>' + (q.why ? '<b class="kDown">' + q.why + '</b>' : '잔액 <b>' + fmt(S.gold - q.cost) + '원</b>') + '</span>';
   b.disabled = !!q.why;
-  $('kDrawer').querySelectorAll('.kPacks button').forEach(x => x.classList.toggle('on', x.dataset.val === kCount));
 }
 const kTopBars = () => [$('sheet').querySelector('.sheetHead'), $('kBar')];
 const kOpen = () => !!$('kDrawer');
@@ -382,7 +388,7 @@ function kTrade(k, id, buying, wearing) {
   } else if (!kOwned(k, a)) return stop(k === 'bait' ? '남은 미끼가 없어요.' : '아직 가지고 있지 않아요.');
   if (wearing) {
     const why = kBlock(k, a, v); if (why) return stop(why);
-    if (v.cur && k !== 'cool' && !ready() && !withdraw()) return false; // 던져 둔 채비를 걷고 미끼를 돌려받음
+    if (v.cur && k !== 'cool' && !ready() && !withdraw()) return false; // 던져 둔 채비를 걷음. 쓴 미끼는 돌아오지 않음
   }
   kBusy = performance.now() + 450;
   S.gold -= cost;
@@ -393,6 +399,32 @@ function kTrade(k, id, buying, wearing) {
   kCount = '1';
   kDone(k === 'bait' && buying ? a.n + ' ' + fmt(add) + '개 구매 완료' : a.n + (buying ? wearing ? ' 구매 · ' + where + '장착 완료' : ' 구매 완료' : ' ' + where + use + ' 완료'));
   return true;
+}
+
+// ---- 같은 낚싯대 여러 대 ----
+const rodMore = (a, shop) => { const n = rodQty(S, a.id), cap = rodCap(a); return '보유 ' + n + '/' + cap + (shop && n < cap ? ' · ' + (n + 1) + '번째 ' + fmt(rodPrice(a, n + 1)) + '원' : ''); };
+// 실제 거치할 수 고르기: 같은 모델을 가진 만큼, 장르의 최대 수까지
+function layPicker(key) {
+  const g = key[0], id = S.sets[key].rod, have = rodQty(S, id), now = laid(S, g, id);
+  return '<div class="stepRow" role="radiogroup" aria-label="' + genreShort(key) + ' 거치 수">' + Array.from({ length: rodLimit(g) }, (_, i) => '<button role="radio" aria-checked="' + (now === i + 1) + '" data-act="kLay" data-val="' + g + ':' + (i + 1) + '"' + (i < have ? '' : ' disabled aria-label="' + (i + 1) + '대, 낚싯대가 부족해요"') + '>' + (i + 1) + '대</button>').join('') + '</div>';
+}
+function rodBox(a, v) {
+  const n = rodQty(S, a.id), cap = rodCap(a), cost = n < cap ? rodPrice(a, n + 1) : 0, worn = S.sets[v.key].rod === a.id && rodLimit(v.g) > 1;
+  return '<div class="vibBox"><b>같은 낚싯대 여러 대</b><small>' + rodMore(a, true) + (n < cap ? '' : ' · 최대로 가지고 있어요') + '</small>' + (worn ? layPicker(v.key) + '<small>자동낚시는 여러 대를 놓을수록 입질이 빨라지고 한 번에 한 마리를 잡아요. 수동낚시는 대마다 따로 입질이 와요.</small>' : rodLimit(v.g) > 1 ? '<small>장착하면 거치할 수를 고를 수 있어요.</small>' : '') +
+    (n < cap ? '<button class="btn wide" data-act="kMoreRod" data-val="' + a.id + '"' + (cost > S.gold || moreBusy ? ' disabled' : '') + '>' + (moreBusy ? '구매 확인 중' : (n + 1) + '번째 구매 · ' + fmt(cost) + '원' + (cost > S.gold ? ' (' + fmt(cost - S.gold) + '원 부족)' : '')) + '</button>' : '') + '</div>';
+}
+function layRods(g, n) {
+  if (n > rodQty(S, S.sets[Object.keys(S.sets).find(k => k[0] === g)].rod) || n > rodLimit(g)) return;
+  S.lay = { ...S.lay, [g]: n }; save(); paint(); refresh(); ($('kDrawer') || B).querySelector('[data-act=kLay][data-val="' + g + ':' + n + '"]')?.focus({ preventScroll: true });
+}
+let moreBusy = false;
+async function kMoreRod(id) {
+  if (moreBusy || performance.now() < kBusy) return;
+  const a = get('rod', id), nth = rodQty(S, id) + 1, price = rodPrice(a, nth), why = buyRod(structuredClone(S), id, nth, price); if (why) return tell(why);
+  moreBusy = true; refresh();
+  const r = window.mulbitBuyRod ? await window.mulbitBuyRod(id, nth, price).catch(() => ({ why: '연결이 끊겨 사지 않았어요.' })) : { local: true }; moreBusy = false;
+  const no = r.why || buyRod(S, id, nth, price); if (no) { refresh(); return tell(no, 4000); } // 서버가 확인한 것과 같은 규칙으로 화면의 저장본에도 반영
+  if (r.rev) S.rev = r.rev; kBusy = performance.now() + 450; kDone(a.n + ' ' + nth + '번째 구매 완료 · 거치할 수를 골라 주세요');
 }
 
 function kGoto(change) {
@@ -432,8 +464,10 @@ function gearAct(k, val) {
   else if (k === 'kToggle') { const m = kMem(); m[val] = !m[val]; refresh(); $('kDrawer')?.querySelector('[data-val="' + val + '"]')?.focus(); }
   else if (k === 'kClear') { Object.assign(kMem(), { filter: 'fit', afford: false, unowned: false, mat: '', size: '' }); refresh(false); }
   else if (k === 'kStar') { const key = gearTab + '-' + val; S.fav = starred(gearTab, +val) ? S.fav.filter(x => x !== key) : [...(S.fav || []), key]; save(); refresh(); $('kDrawer').querySelector('.kStar').focus(); }
-  else if (k === 'kQty') { const n = parseInt(kCount, 10) || 0; kCount = String(val === '+' ? Math.min(9999999, n + 1) : val === '-' ? Math.max(1, n - 1) : val); $('kN').value = kCount; kSum(); }
+  else if (k === 'kQty') { const n = parseInt(kCount, 10) || 0; kCount = String(val[0] === '+' ? Math.min(9999999, n + (+val.slice(1) || 1)) : val === '-' ? Math.max(1, n - 1) : val); $('kN').value = kCount; kSum(); }
   else if (k === 'kBuy') { const from = kReturn; if (kTrade(gearTab, +val, true, false) && from) kGoBack(from, true); }
+  else if (k === 'kMoreRod') kMoreRod(+val);
+  else if (k === 'kLay') { const [g, n] = val.split(':'); layRods(g, +n); }
   else if (k === 'kBuyWear') kTrade(gearTab, +val, true, true);
   else if (k === 'kWear') kTrade(gearTab, +val, false, true);
   else return false;

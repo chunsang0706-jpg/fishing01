@@ -1,25 +1,9 @@
 // 낚시 장르 공통 자료와 화면 부품: 상점·가방의 권역별 탭, 바텀시트, 메인 화면 장르 줄, 지도의 장르 버튼이 모두 여기 자료를 씁니다.
 // game.html의 상태(S, K, page ...)와 계산 함수(odds, methods, withdraw ...)를 함께 씁니다.
 
-// ---- 장르 자료 ----
-// 새 장르는 여기에 한 줄을 더하고, 어종의 gen, 낚싯대의 fit, 미끼의 g에 같은 글자(한 글자)를 넣으면 모든 화면에 나옵니다.
-//   water: 할 수 있는 수역(r 민물, o 바다). 둘 다면 낚싯대·릴·줄은 함께 쓰고 미끼만 따로 고릅니다.
-//   at: 할 수 있는 낚시터 종류와 그곳에서 보여줄 순서.  noReel: 릴을 쓰지 않음.  reels: 쓸 수 있는 릴 크기(s 소형, m 중형, l 대형). 첫 글자가 기본 지급 릴입니다.  float: 찌를 보고 챔질함.
-//   아이콘은 js/gearart.js의 GENRE_ART. 없으면 낚싯바늘 그림을 씁니다.
-const GENRES = {
-  D: { name: '민물 대낚시', short: '대낚시', water: 'r', at: { fresh: 1 }, noReel: true, float: true },
-  U: { name: '민물 루어', short: '루어', water: 'r', reels: 'sm', at: { fresh: 2 } },
-  F: { name: '바다 찌낚시', short: '찌낚시', water: 'o', reels: 'sm', at: { land: 1, boat: 5 }, float: true },
-  W: { name: '원투낚시', short: '원투', water: 'ro', reels: 'lm', at: { fresh: 3, land: 2 } },
-  L: { name: '바다 루어', short: '루어', water: 'o', reels: 'sml', at: { land: 3, boat: 4 } },
-  B: { name: '선상 외수질·다운샷', short: '외수질·다운샷', water: 'o', reels: 'ml', at: { boat: 1 } },
-  T: { name: '타이라바', short: '타이라바', water: 'o', reels: 'ml', at: { boat: 2 } },
-  G: { name: '에깅', short: '에깅', water: 'o', reels: 'sm', at: { land: 4 } },
-  J: { name: '빅게임', short: '빅게임', water: 'o', reels: 'l', at: { boat: 3 } }
-};
+// 장르 자료(GENRES)와 낚시터 규칙은 js/engine.js에 있습니다.
 const WATERS = { r: '민물', o: '바다' }; // 물의 종류. 미끼와 세팅 키(Wr, Wo)를 나눕니다.
 const ZONES = { fresh: '민물', land: '바다', boat: '선상' }; // 권역: 낚시터와 상점 탭의 분류(placeKind와 같은 값). 선상도 물은 바다(o)입니다.
-const PLACE_FIRST = { land: 'W' }; // 배에서 내리는 등 자동으로 고를 때 먼저 쓰는 장르
 const LOW_BAIT = 10;               // 미끼가 이보다 적으면 부족하다고 알림
 
 // 받침에 맞는 조사: josa('웜', '이', '가') → '웜이'. '으로'는 ㄹ받침 뒤에서 '로'가 됩니다.
@@ -27,24 +11,16 @@ function josa(w, a, b) { const c = w.charCodeAt(w.length - 1) - 0xac00, end = c 
 
 // 세팅 키: 'U', 'D' ... 두 수역에서 쓰는 장르는 'Wr', 'Wo'
 const genreNames = () => Object.fromEntries(Object.entries(GENRES).map(([g, x]) => [g, x.name]));
-const bothWaters = g => GENRES[g].water.length > 1;
-const setKey = (g, w) => g + (bothWaters(g) ? w : '');
 const nowKey = () => setKey(S.genre, type());
 const keyWater = key => key[1] || GENRES[key[0]].water;
 const genreKeys = (w = '') => w ? Object.keys(GENRES).filter(g => GENRES[g].water.includes(w)).map(g => setKey(g, w)) : Object.keys(GENRES).flatMap(g => [...GENRES[g].water].map(x => setKey(g, x)));
-const noReel = g => !!GENRES[g]?.noReel;
 const genreFull = key => (bothWaters(key[0]) ? WATERS[key[1]] + ' ' : '') + GENRES[key[0]].name;
 const genreShort = key => GENRES[key[0]].short;
 const genreLabel = key => genreShort(key).replace('·', '·<wbr>'); // 좁은 버튼에서는 가운뎃점 뒤에서 두 줄로
 // 권역에서 할 수 있는 장르의 세팅 키. GENRES의 at만 고치면 상점·가방 탭도 따라갑니다.
 const zoneKeys = z => Object.keys(GENRES).filter(g => GENRES[g].at[z]).sort((a, b) => GENRES[a].at[z] - GENRES[b].at[z]).map(g => setKey(g, z === 'fresh' ? 'r' : 'o'));
 const zoneOf = (key, near) => [near, ...Object.keys(ZONES)].find(z => z && zoneKeys(z).includes(key));
-const placeKind = p => p.sea === 'I' ? 'fresh' : p.ty === '선상' ? 'boat' : 'land';
-// 낚시터에서 할 수 있는 장르(글자). 그 장르로 만날 어종이 있어야 합니다.
-function methods(p) {
-  const at = placeKind(p), first = g => g === PLACE_FIRST[at] ? 0 : GENRES[g].at[at];
-  return Object.keys(GENRES).filter(g => GENRES[g].at[at] && DB.fish.some(f => eligible(p, f, g))).sort((a, b) => first(a) - first(b));
-}
+let methods = p => methodsAt(p);
 const genresAt = p => methods(p).sort((a, b) => GENRES[a].at[placeKind(p)] - GENRES[b].at[placeKind(p)]).map(g => setKey(g, water(p))); // 화면에 보여주는 순서
 const genreHere = (key, p = point()) => keyWater(key) === water(p) && methods(p).includes(key[0]);
 
@@ -64,7 +40,7 @@ function genreState(key, p = point()) {
   const code = !genreHere(key, p) ? 'far' : lack.length ? 'gear' : !n ? 'bait' : n < LOW_BAIT ? 'low' : 'ok';
   return { code, lack, n, now: p.id === S.pt && key === nowKey(), text: { far: '장소 불가', gear: '장비 부족', bait: '미끼 없음', low: '미끼 ' + n + '개', ok: '가능' }[code] };
 }
-// 실제 낚시 장르를 바꾸는 유일한 곳(이동과 출항 제외). 던져 둔 채비는 걷고 미끼를 돌려받습니다.
+// 실제 낚시 장르를 바꾸는 유일한 곳(이동과 출항 제외). 던져 둔 채비는 걷고 쓴 미끼는 돌아오지 않습니다.
 function genreApply(key) {
   if (key === nowKey()) return false;
   if (!genreHere(key)) { tell(point().n + '에서는 할 수 없는 장르예요.'); return false; }
@@ -78,7 +54,7 @@ function bestBait(p, key) {
   let best = null;
   for (const a of K.bait) if (matchesBait(a, key[0], p)) {
     const share = odds(p, key[0], a).reduce((n, x) => n + (a.tb[x.f.name] ? x.p : 0), 0);
-    if (!best || share > best.share + 1e-9 || Math.abs(share - best.share) < 1e-9 && a.p / a.q < best.a.p / best.a.q) best = { a, share };
+    if (!best || share > best.share + 1e-9 || Math.abs(share - best.share) < 1e-9 && a.p < best.a.p) best = { a, share };
   }
   return best;
 }
@@ -183,7 +159,7 @@ function genreFoot() {
   const keys = genresAt(point()), fold = gHere && keys.length > 1 ? '<button class="btn bFold" data-act="gFold" aria-pressed="' + (kUI.genres === false) + '">메인 화면의 빠른 장르 ' + (kUI.genres === false ? '펼치기' : '접기') + '</button>' : '';
   if (gHere && !keys.length) return '<p class="gSay">이곳에서 지금 할 수 있는 낚시 장르가 없어요. 지도에서 다른 낚시터를 골라 주세요.</p><div class="actRow">' + btn('지도에서 낚시터 고르기', 'gPlaces', '', 'goldBtn') + '</div>';
   if (gHere && !keys.includes(gPick)) gPick = nowKey();
-  const key = gPick, s = genreState(key), x = genreKit(key), busy = ['fight', 'haul'].includes(phase), blocked = s.now || busy || ['far', 'gear'].includes(s.code);
+  const key = gPick, s = genreState(key), x = genreKit(key), busy = inFight(), blocked = s.now || busy || ['far', 'gear'].includes(s.code);
   const kit = [x.rod, x.reel, x.line].filter(Boolean).map(a => a.n).join(' · ') + ' · ' + x.bait.n + ' ×' + fmt(x.n), base = get('bait', fresh().sets[key].bait).id === x.bait.id;
   const say = s.code === 'far' ? '<b class="gFar">' + point().n + '에서는 할 수 없어요.</b> 가능한 낚시터가 ' + DB.points.filter(p => genreHere(key, p)).length + '곳 있어요.'
     : s.code === 'gear' ? '<b class="gWarn">' + josa(s.lack.map(k => KIND_NAME[k]).join(', '), '이', '가') + ' 없어요.</b> 상점에서 준비하면 바꿀 수 있어요.'

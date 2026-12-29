@@ -38,7 +38,7 @@ test('장비 표: 모든 낚싯대·줄·릴에 새 능력치가 있고 등급�
     return { bad, rods: new Set(Object.keys(GENRES).map(g => K.rod.filter(a => a.fit === g).map(a => [a.ctl, a.kg]).join())).size, U: K.rod.filter(a => a.fit === 'U').map(a => [a.ctl, a.kg].join('/')).join(' '), m: K.reel.filter(a => a.size === 'm').map(a => [a.ctl, a.wait].join('/')).join(' '), lines: ['PE 0.6호', 'PE 2호', 'PE 5호', '카본 2호', '나일론 2호'].map(line),
       top: Object.keys(GENRES).filter(g => !noReel(g)).map(g => K.rod.filter(a => a.fit === g)[2].ctl + Math.min(...K.reel.filter(a => a.tier === 2 && reelFits(a, g)).map(a => a.ctl))), pole: K.rod.filter(a => a.fit === 'D')[2].ctl };
   });
-  assert.deepEqual(r.bad, []); assert.equal(r.rods, 9, '장르마다 다른 값'); assert.equal(r.U, '10/3 17/5 25/8 34/12 42/18'); assert.equal(r.m, '10/0 15/-4 20/-8 25/-12 30/-16');
+  assert.deepEqual(r.bad, []); assert.equal(r.rods, 9, '장르마다 다른 값'); assert.equal(r.U, '10/3 17/5 25/8 34/12 42/18'); assert.equal(r.m, '10/0 15/-3 20/-7 25/-12 30/-19');
   assert.deepEqual(r.lines, [[5, -20], [14, 0], [27, 15], [4, -26], [3, -18]]); assert.ok(r.pole >= Math.min(...r.top) && r.pole <= Math.max(...r.top) + 10, '대낚시 제어력은 릴을 더한 일반 채비와 비슷');
 }));
 
@@ -56,14 +56,14 @@ test('자동 성공률: 권장 이내는 항상 성공, 무거울수록 낮고 �
       if (i && !(man[i][j].half > man[i - 1][j].half && man[i][j].sec < man[i - 1][j].sec) || j && !(man[i][j].half < man[i][j - 1].half && man[i][j].sec > man[i][j - 1].sec)) bad.push('수동 역전 ' + i + j);
     }
     BALANCE.auto.fail = false; const off = autoChance(999, { kg: 1, ctl: 0 }); BALANCE.auto.fail = true;
-    return { bad, off, mid: autoTime(1, { kg: 5, ctl: 50 }), floor: autoChance(9999, { kg: 1, ctl: 0 }) };
+    return { bad, off, mid: [0, 25, 50, 75, 100].map(ctl => autoTime(1, { kg: 5, ctl })), floor: autoChance(9999, { kg: 1, ctl: 0 }) };
   });
-  assert.deepEqual(r.bad, []); assert.equal(r.off, 1, '설정으로 끌 수 있음'); assert.equal(r.mid, 5, '중간 제어력은 5초'); assert.equal(r.floor, .2);
+  assert.deepEqual(r.bad, []); assert.equal(r.off, 1, '설정으로 끌 수 있음'); assert.equal(r.mid[0], 6.25); r.mid.slice(1, 4).reduce((was, x, i) => { const cut = r.mid[i] - x; assert.ok(cut > was, '높은 제어력일수록 더 많이 빨라짐'); return cut; }, 0); assert.equal(r.mid[4], 2.5, '최소 시간'); assert.equal(r.floor, .2);
 }));
 
 // 정해진 무게의 물고기로 자동 파이팅 한 번. rnd는 성공 판정에 들어갈 난수
 const autoRun = (p, w, rnd, big = false) => p.evaluate(({ w, rnd, big }) => {
-  paused = true; S.mode = 'auto'; S.genre = 'U'; stop(); step(.5); if (phase !== 'cast') cast(); Object.assign(catchObj, { w, big, semi: false }); let calls = 0; const keep = Math.random, was = [S.count, S.miss, S.bag.length, S.inv[rig('bait').id], S.log.length];
+  paused = true; S.mode = 'auto'; S.genre = 'U'; stop(); step(.5); hook({ w, big, semi: false }, rnd); let calls = 0; const keep = Math.random, was = [S.count, S.miss, S.bag.length, S.inv[rig('bait').id], S.log.length];
   change('bite'); Math.random = () => (calls++, rnd); const seen = [], life = []; for (let i = 0; i < 900 && phase !== 'caught' && phase !== 'lose'; i++) { step(1 / 42); if (seen.at(-1) !== phase) seen.push(phase); if (autoFight) life.push([autoFight.life, autoFight.dur, clock - enter]); }
   const text = [catchResult, $('hint').textContent]; Math.random = keep; const end = [S.count, S.miss, S.bag.length, S.inv[rig('bait').id], S.log.length]; for (let i = 0; i < 40; i++) step(1 / 42);
   return { seen, calls, life, text, diff: end.map((x, i) => x - was[i]), after: [S.count, S.miss].map((x, i) => x - end[i]) };
@@ -71,20 +71,20 @@ const autoRun = (p, w, rnd, big = false) => p.evaluate(({ w, rnd, big }) => {
 test('자동 파이팅: 보통 물고기도 무게를 넘으면 겨루고, 결과·보상·미끼는 한 번만 처리', () => game({}, async p => {
   const light = await autoRun(p, 1, .99); assert.deepEqual(light.seen, ['bite', 'haul', 'caught']); assert.equal(light.calls, 0, '이내에서는 난수를 쓰지 않음'); assert.deepEqual(light.diff, [1, 0, 1, 0, 1]);
   const big = await autoRun(p, 2.5, .99, true); assert.deepEqual(big.seen, ['bite', 'fight', 'haul', 'caught']); assert.equal(big.calls, 0); assert.deepEqual(big.diff, [1, 0, 1, 0, 1]);
-  const lose = await autoRun(p, 9, .999); assert.deepEqual(lose.seen, ['bite', 'fight', 'lose']); assert.equal(lose.calls, 1); assert.deepEqual(lose.diff, [0, 1, 0, 0, 0]); assert.deepEqual(lose.after, [0, 0]); assert.match(lose.text[0], /권장 3 kg보다 무거운 9 kg/); assert.ok(lose.life.at(-1)[0] > .25, '놓칠 때 체력이 남아 있음');
-  const win = await autoRun(p, 9, .001); assert.deepEqual(win.seen, ['bite', 'fight', 'haul', 'caught']); assert.equal(win.calls, 1); assert.deepEqual(win.diff, [1, 0, 1, 0, 1]); assert.ok(win.life.at(-1)[0] < .02);
+  const lose = await autoRun(p, 9, .999); assert.deepEqual(lose.seen, ['bite', 'fight', 'lose']); assert.equal(lose.calls, 0, '던질 때 정한 난수만 씀'); assert.deepEqual(lose.diff, [0, 1, 0, 0, 0]); assert.deepEqual(lose.after, [0, 0]); assert.match(lose.text[0], /권장 3 kg보다 무거운 9 kg/); assert.ok(lose.life.at(-1)[0] > .25, '놓칠 때 체력이 남아 있음');
+  const win = await autoRun(p, 9, .001); assert.deepEqual(win.seen, ['bite', 'fight', 'haul', 'caught']); assert.equal(win.calls, 0); assert.deepEqual(win.diff, [1, 0, 1, 0, 1]); assert.ok(win.life.at(-1)[0] < .02);
   const { dur } = await p.evaluate(() => ({ dur: autoTime(9, kitNow()) })); assert.equal(win.life[0][1], dur); assert.ok(Math.abs(win.life.at(-1)[2] - dur) < .05, '게이지가 실제 지속시간으로 끝남');
 }));
 
 test('수동에서 자동으로 바꾸면 무거운 물고기는 남은 체력으로 이어서 겨룸', () => game({}, async p => {
-  const r = await p.evaluate(() => { const run = (w, left) => { paused = true; S.genre = 'U'; S.mode = 'manual'; stop(); step(.5); if (phase !== 'cast') cast(); catchObj.w = w; change('bite'); strike(); fightData.life = fightData.max * left; const keep = Math.random; Math.random = () => .9; chooseMode(); Math.random = keep; return [phase, S.mode, autoFight && { win: autoFight.win, left: autoFight.life }]; }; return [run(1, .9), run(9, 1), run(9, .05)]; });
+  const r = await p.evaluate(() => { const run = (w, left) => { paused = true; S.genre = 'U'; S.mode = 'manual'; stop(); step(.5); hook({ w, big: false, semi: false }, .9); change('bite'); strike(); fightData.life = fightData.max * left; chooseMode(); return [phase, S.mode, autoFight && { win: autoFight.win, left: autoFight.life }]; }; return [run(1, .9), run(9, 1), run(9, .05)]; });
   assert.deepEqual(r[0], ['haul', 'auto', null]); assert.equal(r[1][0], 'fight'); assert.equal(r[1][2].win, false); assert.ok(Math.abs(r[2][2].left - .05) < 1e-9); assert.equal(r[2][2].win, true, '거의 다 뺐으면 성공에 가까움');
 }));
 
 test('수동: 권장 중량의 2배도 조작으로 잡을 수 있고 제어력이 높으면 더 빠름', () => game({}, async p => {
   const r = await p.evaluate(() => {
     paused = true; S.genre = 'U'; S.mode = 'manual'; S.inv[rig('bait').id] = 500;
-    const play = (rod, reel, line, x, seed) => { S.own.rod.push(rod); S.own.reel.push(reel); S.own.line.push(line); Object.assign(S.sets.U, { rod, reel, line }); stop(); step(.5); if (phase !== 'cast') cast(); catchObj.w = kitNow().kg * x; change('bite'); strike(); fightData.seed = seed; let t = 0; while (phase === 'fight' && t < 200) { reeling = fightData.ten < 50; step(1 / 42); t += 1 / 42; } const ok = phase === 'haul'; stop(); return ok ? t : 999; };
+    const play = (rod, reel, line, x, seed) => { S.own.rod.push(rod); S.own.reel.push(reel); S.own.line.push(line); Object.assign(S.sets.U, { rod, reel, line }); stop(); step(.5); hook({ w: kitNow().kg * x }); change('bite'); strike(); fightData.seed = seed; let t = 0; while (phase === 'fight' && t < 200) { reeling = fightData.ten < 50; step(1 / 42); t += 1 / 42; } const ok = phase === 'haul'; stop(); return ok ? t : 999; };
     const mean = (...a) => [0, 1, 2, 3, 4, 5].reduce((n, s) => n + play(...a, s), 0) / 6; return [.5, 1, 1.5, 2].map(x => [mean(1000, 2100, 0, x), mean(1004, 2114, 7, x) / (kitNow().kg / 3) ** .44]);
   });
   assert.ok(r.flat().every(t => t < 120), JSON.stringify(r)); for (let i = 1; i < 4; i++) assert.ok(r[i][0] > r[i - 1][0], '무거울수록 오래 걸림 ' + JSON.stringify(r)); assert.ok(r.every(([low, high]) => high < low), JSON.stringify(r));

@@ -1,7 +1,6 @@
-// Sound of the place (waves, river, rain, wind, birds), the reel, and vibration while reeling in manual mode.
+// Sound of the place (waves, river, rain, wind, birds) and the reel. Vibration lives in js/haptics.js.
 // Everything is synthesized with Web Audio, so there are no sound files. Shares S, phase, point() ... with game.html.
 let soundReady = false, amb = null; // browsers allow sound only after the first touch
-const canVibrate = () => typeof navigator.vibrate === 'function' && matchMedia('(pointer: coarse)').matches;
 
 function noiseBuffer(ac, sec) {
   const b = ac.createBuffer(1, ac.sampleRate * sec, ac.sampleRate), d = b.getChannelData(0), n = Math.floor(ac.sampleRate * .3);
@@ -45,17 +44,19 @@ function chirp(list, level, type = 'sine') {
 function reelState() {
   if (noReel(S.genre) || paused) return null; // the pole for 민물 대낚시 has no reel
   const age = clock - enter;
+  if (phase === 'multi') { // 여러 대: 감고 있는 줄, 랜딩, 풀려 나가는 줄 순서로 하나만 냅니다.
+    const on = lines.filter(l => l.phase === 'fight' && l.f), held = on.find(pressing);
+    if (held) return [.2, held.f.ten > held.f.hi ? 1.9 : 1 + held.f.ten / 160];
+    if (lines.some(l => l.phase === 'haul' && lineAge(l) < HAUL_TIME * .42 || l.phase === 'fight' && l.auto)) return [.18, 1.4];
+    return on.some(l => l.f.ten > l.f.lo && Math.sin(l.f.age * 2.12 + l.f.seed) > .35) ? [.12, 2.5] : null;
+  }
   if (phase === 'fight' && fightData) return reeling ? [.2, fightData.ten > fightData.hi ? 1.9 : 1 + fightData.ten / 160] : fightData.ten > fightData.lo && Math.sin(age * 2.12 + fightData.seed) > .35 ? [.12, 2.5] : null;
   if (phase === 'fight') return Math.sin(age * 4.1) > .2 ? [.13, 2.5] : [.17, 1.15];
   if (phase === 'haul' && age < HAUL_TIME * .42) return [.2, 1.5];
   return null;
 }
-let lastPulse = 0, pulsing = false;
 function soundTick() {
-  // Vibration: pulses that grow with the line tension while the reel button is held in manual mode.
-  const turn = reeling && phase === 'fight' && fightData && !paused && !document.hidden && S.vib && canVibrate(), now = performance.now();
-  if (turn && now - lastPulse > 170) { lastPulse = now; pulsing = true; navigator.vibrate(Math.round(fightData.ten >= 90 ? 130 : 22 + fightData.ten * .6)); }
-  else if (!turn && pulsing) { pulsing = false; navigator.vibrate(0); }
+  reelPulse();
   if (!amb) return;
   const ac = audioCtx, t = ac.currentTime, to = (p, v, k = .25) => p.setTargetAtTime(v, t, k), on = S.sound && !document.hidden;
   to(amb.master, on ? paused ? .35 : 1 : 0, .15);

@@ -98,8 +98,8 @@ test('장비·미끼 부족: 바로 바꾸지 않고 안내하며 상점의 해�
   await p.evaluate(() => { closeSheet(); show('places'); mapGenre = 'U'; mapInfo(); }); await act(p, 'mapShop'); assert.deepEqual(await p.evaluate(() => [page, gearTab, kView().key]), ['shop', 'rod', 'U']); await act(p, 'back'); assert.equal(await p.evaluate(() => page), 'places');
 }));
 
-test('캐스팅 중에는 미끼를 돌려받고 전환, 파이팅·랜딩 중에는 변경 불가, 자동 낚시는 이어짐', () => game({}, async p => {
-  const bait = await p.evaluate(() => { stop(); const n = S.inv[42]; cast(); return n; }); await act(p, 'genrePick', 'U'); let s = await state(p); assert.equal(s.genre, 'U'); assert.equal(s.inv[42], bait); assert.equal(s.mode, 'auto');
+test('캐스팅 중에 전환하면 쓴 미끼는 돌아오지 않고, 파이팅·랜딩 중에는 변경 불가, 자동 낚시는 이어짐', () => game({}, async p => {
+  const bait = await p.evaluate(() => { stop(); const n = S.inv[42]; cast(); return n; }); await act(p, 'genrePick', 'U'); let s = await state(p); assert.equal(s.genre, 'U'); assert.equal(s.inv[42], bait - 1); assert.deepEqual([s.fails.cancel, s.miss], [1, 1], '걷은 투척은 한 번만 기록'); assert.equal(s.mode, 'auto');
   await p.waitForFunction(() => ['cast', 'wait'].includes(phase)); await p.evaluate(() => genreSheet()); const held = await p.evaluate(() => [paused, phase, clock]); await p.waitForTimeout(300); assert.deepEqual(await p.evaluate(() => [paused, phase, clock]), held, '선택창이 열린 동안 멈춤'); await p.keyboard.press('Escape'); assert.equal(await p.evaluate(() => paused), false);
   for (const ph of ['fight', 'haul']) {
     const r = await p.evaluate(ph => { stop(); paused = true; catchObj = roll(); change(ph); const snap = () => JSON.stringify([S.genre, S.sets, S.inv, phase]), a = snap(); genreAct('genrePick', 'D'); gearAct('kUse', 'D'); genreSheet('D'); const off = document.querySelector('[data-act=gApply]').disabled; genreAct('gApply'); return { same: a === snap(), off, say: $('notice').textContent }; }, ph);
@@ -142,7 +142,7 @@ test('기존 저장 데이터: 이전 저장본을 열고 장르를 바꿔도 �
   await game({ save }, async p => {
     await calm(p); const s = await state(p); for (const k of ['gold', 'lv', 'sets', 'fav', 'pt', 'genre']) assert.deepEqual(s[k], save[k], k); assert.equal(s.inv[45], 321);
     await p.evaluate(() => show('shop', 'rod')); await act(p, 'kZone', 'boat'); await act(p, 'kGenreTab', 'T'); await p.evaluate(() => { closeSheet(); stop(); genreApply('U'); });
-    const saved = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY); assert.equal(saved.genre, 'U'); assert.equal(saved.sets.U.rod, 1003); assert.deepEqual(Object.keys(saved).filter(k => !(k in save)), []); assert.ok(await p.evaluate(() => valid(S)));
+    const saved = await p.evaluate(k => JSON.parse(localStorage.getItem(k)), SAVE_KEY); assert.equal(saved.genre, 'U'); assert.equal(saved.sets.U.rod, 1003); assert.deepEqual(Object.keys(saved).filter(k => !(k in save) && k !== 'rev'), []); assert.ok(await p.evaluate(() => valid(S)));
   });
 }));
 
