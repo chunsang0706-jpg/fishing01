@@ -12,7 +12,7 @@ async function game(opts, run) {
   const page = await openGame(browser, site.url, opts);
   try { await run(page); assert.deepEqual(page.problems, [], '브라우저 오류 없음'); } finally { await page.context().close(); }
 }
-const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
+const state = p => p.evaluate(() => { const { played, rev, ...s } = S, copy = JSON.parse(JSON.stringify(s)); delete copy.auto.t; return copy; });
 const act = (p, name, val) => p.locator('#sheet [data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click();
 const pick = async (p, key) => { const w = '[data-act=kZone][data-val=' + (/^(D|U|Wr)$/.test(key) ? 'fresh' : 'BTJ'.includes(key[0]) ? 'boat' : 'land') + ']'; if (await p.locator(w).getAttribute('aria-selected') !== 'true') await p.locator(w).click(); await p.locator('[data-act=kGenreTab][data-val="' + key + '"]').click(); };
 const at = p => p.evaluate(() => page + ':' + gearTab);

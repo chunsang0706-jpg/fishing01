@@ -12,7 +12,7 @@ async function game(opts, run) {
   const page = await openGame(browser, site.url, opts);
   try { await run(page); assert.deepEqual(page.problems, [], '브라우저 오류 없음'); } finally { await page.context().close(); }
 }
-const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
+const state = p => p.evaluate(() => { const { played, rev, ...s } = S, copy = JSON.parse(JSON.stringify(s)); delete copy.auto.t; return copy; });
 const act = (p, name, val) => p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click();
 const vals = (p, q) => p.locator(q).evaluateAll(l => l.map(x => x.dataset.val));
 const go = (p, ty, g) => p.evaluate(([ty, g]) => { stop(); S.pt = DB.points.find(q => q.ty === ty).id; S.genre = g; paint(); }, [ty, g]);

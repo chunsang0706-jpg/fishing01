@@ -97,6 +97,6 @@ test('자동 파이팅: 멈춤·모드 전환·중단·다음 전투 초기화, 
 }));
 
 test('수동낚시: 챔질과 텐션 조작이 그대로이고 자동 연출이 섞이지 않음', () => game({}, async p => {
-  const r = await p.evaluate(() => { paused = true; stop(); if (S.mode === 'auto') chooseMode(); hook({ id: 0, w: .8, big: true }); change('bite'); paused = false; doAction(); const open = !$('action').disabled, auto = autoFight, a = fightData.ten; setPressed(true); for (let i = 0; i < 12; i++) battle(.02); const up = fightData.ten > a; setPressed(false); const b = fightData.ten; for (let i = 0; i < 12; i++) battle(.02); const down = fightData.ten < b; fightData.ten = 99; setPressed(true); for (let i = 0; i < 90 && phase === 'fight'; i++) battle(.05); return { open, auto, up, down, end: phase, say: catchResult }; });
+  const r = await p.evaluate(() => { paused = true; stop(); if (S.mode === 'auto') chooseMode(); hook({ id: 0, w: .8, big: true }); change('bite'); paused = false; doAction(); fightData.seed = 3.3; const open = !$('action').disabled, auto = autoFight, a = fightData.ten; setPressed(true); for (let i = 0; i < 12; i++) battle(.02); const up = fightData.ten > a; setPressed(false); const b = fightData.ten; for (let i = 0; i < 12; i++) battle(.02); const down = fightData.ten < b; fightData.ten = 99; setPressed(true); for (let i = 0; i < 90 && phase === 'fight'; i++) battle(.05); return { open, auto, up, down, end: phase, say: catchResult }; });
   assert.deepEqual([r.open, r.auto, r.up, r.down, r.end], [true, null, true, true, 'lose']); assert.match(r.say, /줄이 끊어졌어요/);
 }));

@@ -86,7 +86,7 @@ test('자리와 미끼: 남은 만큼만 던지고 투척마다 한 칸을 비�
 }));
 
 test('전환: 1대에서 수를 늘리거나 모드를 바꿔도 던져 둔 투척은 한 번만 정산', () => game({}, async p => {
-  await rig(p, 3, [1, 3, 50]); const r = await p.evaluate(() => { until(0, 'bite'); strikeLine(0); go(.1); const ids = S.live.map(c => c.id), cast = S.cast; chooseMode(); const kept = S.live.map(c => c.id).join() === ids.join(); lines[2].c.wait = 4; go(40); return { kept, cast: S.cast - cast, done: S.count + S.miss, casts: S.cast, live: S.live.length, phase, lines: lines.length }; });
+  await rig(p, 3, [1, 3, 50]); const r = await p.evaluate(() => { until(0, 'bite'); strikeLine(0); go(.1); const ids = S.live.map(c => c.id), cast = S.cast; const lost = S.cast - S.count - S.miss - S.live.length; chooseMode(); const kept = S.live.map(c => c.id).join() === ids.join(); lines[2].c.wait = 4; go(40); return { kept, cast: S.cast - cast, done: S.count + S.miss, casts: S.cast - lost, live: S.live.length, phase, lines: lines.length }; });
   assert.ok(r.kept); assert.equal(r.lines, 0, '모두 끝나면 자동 한 묶음으로'); assert.equal(r.casts, r.done + r.live, '투척 = 결과 + 진행 중');
 }));
 

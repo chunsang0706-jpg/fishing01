@@ -29,7 +29,7 @@ function awayView() {
   const a = S.away, cell = (t, x, u) => '<div><small>' + t + '</small><b>' + fmt(x) + '<i>' + u + '</i></b></div>', f = a.best && species(a.best.id);
   return '<p class="lvEnd"><b>' + spanText(a.to - a.from) + '</b> 동안 서버가 이어서 낚시했어요.</p><div class="kStats">' + cell('투척', a.casts, '회') + cell('성공', a.caught, '마리') + cell('쓴 미끼', a.bait, '개') + '</div><div class="kStats">' + cell('꽝', a.blank, '회') + cell('랜딩 이탈', a.slip, '회') + cell('무게로 놓침', a.fail, '회') + '</div>' +
     (a.release ? '<p class="note">성공한 물고기 가운데 ' + fmt(a.release) + '마리는 보호 어종이라 자동으로 방류했어요.</p>' : '') +
-    (f ? '<div class="tile">' + photo(f) + '<div class="grow"><b>최고 기록 · ' + f.name + '</b><small>' + a.best.len + ' cm · ' + amount(a.best.w) + ' · ' + pointName(a.best.pt) + '</small></div></div>' : '') +
+    (f ? '<div class="tile awayBest">' + photo(f) + '<div class="grow"><b>최고 기록 · ' + f.name + '</b><small>' + a.best.len + ' cm · ' + amount(a.best.w) + ' · ' + pointName(a.best.pt) + '</small></div></div>' : '') +
     '<p class="' + (a.stop ? 'kWarn' : 'note') + '">' + (AWAY_STOP[a.stop] || '자동낚시는 계속되고 있어요.') + '</p>';
 }
 function awayFoot() {
