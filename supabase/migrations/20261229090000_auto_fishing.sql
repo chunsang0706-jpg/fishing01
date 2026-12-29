@@ -69,6 +69,8 @@ create or replace function public.touch_game_save() returns trigger language plp
 declare v_now numeric := floor(extract(epoch from now()) * 1000); v_gap numeric;
 begin
   new.updated_at = now();
+  new.lv = floor(public.save_level(new.data, 'lv', 1, 100000))::int; -- 랭킹에 쓰는 값
+  new.xp = public.save_level(new.data, 'xp', 0, 1000000000000);
   if current_user not in ('authenticated', 'anon') then return new; end if; -- 서버 함수와 관리자
   if tg_op = 'UPDATE' and jsonb_typeof(old.data->'rev') = 'number'
      and (jsonb_typeof(new.data->'rev') is distinct from 'number' or (new.data->>'rev')::numeric <> (old.data->>'rev')::numeric + 1) then
