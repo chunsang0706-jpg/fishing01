@@ -29,10 +29,11 @@ function heroPaint() {
 
 // ---- 장비 탭: 지금 적용된 세팅 ----
 function profileView() {
-  const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), x = kitNow();
+  const r = rig('rod'), e = rig('reel'), l = rig('line'), b = rig('bait'), x = kKit('rod', r, kAt(nowKey())), many = rodLimit(S.genre) > 1;
   const row = (k, a, text, more = '') => '<div class="kSet"><button data-act="kKindGo" data-val="' + k + '" aria-label="' + KIND_NAME[k] + ' ' + a.n + ', 가방에서 바꾸기">' + kImg(k, a) + '<small>' + KINDS[k] + '</small><b>' + a.n + '</b><span>' + text + '</span>' + (more ? '' : '<i>›</i>') + '</button>' + more + '</div>';
   return '<div class="kSet kGenre"><button data-act="genreSheet" data-val="all" aria-haspopup="dialog">' + genreIcon(nowKey()) + '<b>' + genreFull(nowKey()) + '<small>현재 낚시 중</small></b><i>변경 ›</i></button></div>' +
     row('rod', r, tierBadge(r.tier, true) + ' ' + kMain('rod', r)) +
+    (many ? '<div class="vibBox"><b>거치할 낚싯대 수</b><small>' + rodMore(r, true) + '</small>' + layPicker(nowKey()) + '</div>' : '') +
     (noReel(S.genre) ? '<div class="kSet"><div class="kOff"><span class="kNone">없음</span><small>릴</small><b>필요 없음</b><span>' + DB.gen[S.genre] + '</span></div></div>' : row('reel', e, tierBadge(e.tier, true) + ' ' + kBrief('reel', e))) +
     row('line', l, kMain('line', l)) + row('bait', b, stock() ? fmt(stock()) + '개' : '<em class="kDown">소진</em>', '<button class="btn" data-act="kRefill" data-val="' + b.id + '" aria-label="' + b.n + ' 보충">보충</button>') +
     row('cool', cool(), S.bag.length + ' / ' + cool().c + '마리') +
@@ -41,9 +42,11 @@ function profileView() {
 }
 
 // ---- 기록 탭 ----
+const FAIL_NAME = { blank: '꽝', slip: '랜딩 이탈', late: '챔질 놓침', early: '이른 챔질', snap: '줄 끊김', heavy: '무게 초과', cancel: '채비 회수', left: '접속 종료' };
+const failLine = () => { const l = Object.entries(FAIL_NAME).filter(([k]) => S.fails[k]).map(([k, t]) => t + ' ' + fmt(S.fails[k])); return l.length ? '<p class="note">실패 내역 · ' + l.join(' · ') + '</p>' : ''; };
 function recordView() {
   const n = Object.keys(S.dex).length, all = DB.fish.length, cell = (t, x, u) => '<div><small>' + t + '</small><b>' + fmt(x) + '<i>' + u + '</i></b></div>';
-  return '<div class="kStats">' + cell('던진 횟수', S.cast, '회') + cell('포획', S.count, '마리') + cell('실패', S.miss, '회') + '</div>' +
+  return '<div class="kStats">' + cell('던진 횟수', S.cast, '회') + cell('포획', S.count, '마리') + cell('실패', S.miss, '회') + '</div>' + failLine() +
     '<div class="kDex"><div class="flex"><b>도감 ' + n + ' / ' + all + '종</b><span>' + (100 * n / all).toFixed(1) + '%</span></div><span class="meter"><span style="width:' + 100 * n / all + '%"></span></span>' + btn('도감 보기', 'dex', '', 'btn wide') + '</div>' +
     '<h3>최근 조과</h3>' + (S.log.length ? '<div>' + S.log.map(f => catchRow(f, 'link')).join('') + '</div>' : empty('아직 잡은 물고기가 없어요.', 'dex'));
 }
@@ -54,7 +57,7 @@ function renderPrep() {
   $('app').classList.toggle('prepOpen', open); b.setAttribute('aria-expanded', open); b.setAttribute('aria-label', '장비와 채비 요약 ' + (open ? '접기' : '펼치기')); box.hidden = !open;
   if (!open) return;
   const row = (act, val, t, x, warn) => '<button data-act="' + act + '" data-val="' + val + '"><small>' + t + '</small><b' + (warn ? ' class="kDown"' : '') + '>' + x + '</b></button>', left = cool().c - S.bag.length;
-  box.innerHTML = '<section aria-label="장비"><h3>장비</h3>' + row('gear', 'rod', '낚싯대', rig('rod').n) + (noReel(S.genre) ? '<div><small>릴</small><b>필요 없음</b></div>' : row('gear', 'reel', '릴', rig('reel').n)) + row('gear', 'line', '줄', rig('line').n) + row('gear', 'cool', '쿨러 여유', left > 0 ? fmt(left) + '마리' : '가득 참', left <= 0) + '</section>' +
+  box.innerHTML = '<section aria-label="장비"><h3>장비</h3>' + row('gear', 'rod', '낚싯대', rig('rod').n + (rodsNow() > 1 ? ' ×' + rodsNow() : '')) + (noReel(S.genre) ? '<div><small>릴</small><b>필요 없음</b></div>' : row('gear', 'reel', '릴', rig('reel').n)) + row('gear', 'line', '줄', rig('line').n) + row('gear', 'cool', '쿨러 여유', left > 0 ? fmt(left) + '마리' : '가득 참', left <= 0) + '</section>' +
     '<section aria-label="채비"><h3>채비</h3>' + row('genreSheet', '', '낚시법', DB.gen[S.genre]) + row('gear', 'bait', '미끼', rig('bait').n) + row('gear', 'bait', '남은 수량', stock() ? fmt(stock()) + '개' : '소진 · 보충', !stock()) + '</section>';
 }
 

@@ -16,6 +16,10 @@
 | `js/gearart.js` | 장비 137종 그림. 이미지 파일 없이 SVG로 그립니다. `gearArt(종류, id)`, 그림이 없으면 기본 그림을 쓰고 `gearArtMissing`에 남깁니다. |
 | `js/genre.js` | 낚시 장르 공통 자료(`GENRES`)와 부품: 수역·장르 탭, 바텀시트, 메인 화면 장르 줄, 장비·미끼 부족 확인, 장르 변경(`genreApply`) |
 | `js/balance.js` | 장비 능력치와 파이팅 계산(`kitStats`, `biteWait`, `autoChance`, `autoTime`, `manualFight`). 조절값은 `BALANCE` 한 곳에 있습니다. |
+| `js/engine.js` | 투척 판정(꽝·어종·크기·랜딩 이탈·미끼·쿨러·판매금)을 한 곳에 모은 규칙. 브라우저와 서버 함수가 같은 파일을 씁니다. |
+| `js/multi.js` | 수동 다대(2~3대) 진행, 양손 파이팅, 의자·거치대·민물 올림찌 그림 |
+| `js/away.js` | 접속을 끊은 동안의 결과 요약과 자동낚시 상태 표시 |
+| `js/haptics.js` | 진동 세기(끔·하·중·상)와 진동 테스트 |
 | `js/reelswap.js` | 예전 릴 30종을 새 릴 15종으로 바꾸는 표와 저장본 전환·복원(`swapReels`, `undoReels`) |
 | `js/myinfo.js` | 내 정보(장비·가방·기록 탭의 상단, 장비·기록 화면)와 메인 화면의 준비 요약. 접기·간단히 보기 설정은 이 기기의 `mulbit.ui`에만 저장합니다. |
 | `js/gearui.js` | 가방(`kitView`)·상점(`shopView`) 화면, 7단계 등급 이름(`TIERS`), 비교 창, 구매·장착 처리(`kTrade`) |
@@ -145,7 +149,26 @@ cd 261216a && python3 -m http.server 8000
 - 미리보기 주소에서는 계정 저장본을 불러오기만 하고 올리지 않습니다(`js/cloudsave.js`의 `preview`). 병합 전 확인이 운영 저장본을 바꾸지 않습니다.
 - 장비 검수표: `tests/fixtures/mulbit-items-137.csv`(현재), `mulbit-items.csv`(예전 152종, 전환 검증용).
 
+## 2026-12-29 v4.2
+
+- 꽝 20%, 랜딩 이탈 5%는 장비와 관계없이 고정입니다. 조절값은 `js/balance.js`의 `BALANCE`에 있습니다. 수온은 적정 구간에서 벗어난 만큼 등장 비중을 1 / 0.7 / 0.5 / 0.3으로 낮춥니다.
+- 미끼는 1개 단위로 팝니다. 개당 가격은 `tests/fixtures/bait-unit.csv`에 있습니다. 예전에 가진 개수는 그대로입니다.
+- 다대: 대낚시 3대, 원투 2대. 보유 수는 `S.qty`, 거치 수는 `S.lay`에 저장합니다.
+- 진행 중인 투척은 `S.live`에 판정까지 저장합니다. 새로고침해도 결과가 다시 뽑히지 않습니다.
+- `game.html`의 DB, `js/balance.js`, `js/engine.js`를 바꾸면 **`node tools/build-auto.mjs`를 실행하고 서버 함수도 다시 배포**하세요. 하지 않으면 접속 중과 접속 종료 뒤의 규칙이 달라집니다(`tests/engine.test.mjs`가 묶음 파일의 차이를 확인).
+
+### 브라우저 종료 후 자동낚시 배포
+
+운영 DB와 서버 함수에는 아직 적용하지 않았습니다. 서버 함수가 없어도 게임은 예전처럼 창을 연 동안 진행됩니다.
+
+1. `supabase/migrations/20261229090000_auto_fishing.sql` 적용
+2. `supabase functions deploy auto-fish --no-verify-jwt` (로그인 토큰은 함수가 직접 확인합니다)
+3. `supabase/migrations/20261229091000_auto_fishing_cron.sql` 적용 (5분마다 정산)
+
+되돌리기: `supabase/rollback/auto_fishing.sql`. 서버 전용 키는 함수 환경에만 두고 이 폴더에는 넣지 않습니다.
+
 ```bash
 # Node 20 이상과 Playwright(Chromium)가 필요합니다. 모의 계정만 쓰고 실제 서버에는 접속하지 않습니다.
-node --test tests/gear.test.mjs tests/info.test.mjs tests/live.test.mjs tests/genre.test.mjs tests/main.test.mjs tests/balance.test.mjs tests/reels.test.mjs
+node --test tests/gear.test.mjs tests/info.test.mjs tests/live.test.mjs tests/genre.test.mjs tests/main.test.mjs tests/balance.test.mjs tests/reels.test.mjs tests/engine.test.mjs tests/multi.test.mjs tests/away.test.mjs
+# away.test의 DB 시험은 PGLITE=<@electric-sql/pglite를 불러오는 파일>이 있을 때만 실행하고, 없으면 건너뜁니다.
 ```

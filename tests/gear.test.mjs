@@ -14,7 +14,7 @@ async function game(opts, run) {
   const page = await openGame(browser, site.url, opts);
   try { await run(page); assert.deepEqual(page.problems, [], '브라우저 오류 없음'); } finally { await page.context().close(); }
 }
-const state = p => p.evaluate(() => { const { played, ...s } = S; return JSON.parse(JSON.stringify(s)); });
+const state = p => p.evaluate(() => { const { played, rev, ...s } = S, copy = JSON.parse(JSON.stringify(s)); delete copy.auto.t; return copy; });
 const act = async (p, name, val) => { await p.locator('[data-act="' + name + '"]' + (val == null ? '' : '[data-val="' + val + '"]') + ':visible').first().click(); };
 // 상점은 [장비]를 먼저 눌러야 낚싯대·릴·줄 탭이 보이고, 장르는 줄·쿨러가 아닌 탭에서 수역과 장르 탭으로 고릅니다.
 const kindTab = async (p, kind) => { if (await p.locator('.kGroups').count() && kind !== 'bait' && kind !== 'cool' && !await p.locator('.kKinds').count()) await act(p, 'kGroup'); return p.locator('[data-act=kKind][data-val=' + kind + ']'); };
@@ -151,12 +151,12 @@ test('쿨러: 사면 가장 큰 것을 쓰고, 물고기가 넘치면 작은 쿨
   s = await state(p); assert.equal(s.cool, 2); assert.equal(s.bag.length, 45);
 }));
 
-test('미끼 묶음: 수량 검사, 구매해도 쓰는 미끼는 그대로', () => game({}, async p => {
+test('미끼 1개 단위: 수량 검사, 빠른 수량은 더하기만, 구매해도 쓰는 미끼는 그대로', () => game({}, async p => {
   await p.evaluate(() => show('shop', 'bait')); const was = await state(p); await act(p, 'kPick', 43);
-  for (const bad of ['', '0', '-1', '1.5', 'abc', '9999999', '32']) { await p.fill('#kN', bad); assert.ok(await p.locator('#kBuyBait').isDisabled(), bad); assert.equal(await p.evaluate(() => { kBusy = 0; return kTrade('bait', 43, true, false); }), false, bad); }
+  for (const bad of ['', '0', '-1', '1.5', 'abc', '9999999', '1001']) { await p.fill('#kN', bad); assert.ok(await p.locator('#kBuyBait').isDisabled(), bad); assert.equal(await p.evaluate(() => { kBusy = 0; return kTrade('bait', 43, true, false); }), false, bad); }
   assert.deepEqual((await state(p)).inv, was.inv); assert.equal((await state(p)).gold, 5000);
-  await act(p, 'kQty', 10); await act(p, 'kQty', '+'); await act(p, 'kQty', '-'); assert.match(await p.locator('#kSum').textContent(), /300개 1,600원.*재고 300개.*잔액 3,400원/);
-  await p.evaluate(() => { kBusy = 0; const b = $('kBuyBait'); b.click(); $('kBuyBait').click(); }); let s = await state(p); assert.equal(s.gold, 3400); assert.equal(s.inv[43], 300); assert.equal(s.sets.D.bait, was.sets.D.bait);
+  await p.fill('#kN', '1'); await act(p, 'kQty', '+50'); await act(p, 'kQty', '+10'); await act(p, 'kQty', '+'); await act(p, 'kQty', '-'); await act(p, 'kQty', '-'); assert.equal(await p.inputValue('#kN'), '60'); assert.match(await p.locator('#kSum').textContent(), /60개 300원.*재고 60개.*잔액 4,700원/); assert.doesNotMatch(await p.locator('#kDrawer').textContent(), /묶음|세트/);
+  await p.evaluate(() => { kBusy = 0; const b = $('kBuyBait'); b.click(); $('kBuyBait').click(); }); let s = await state(p); assert.equal(s.gold, 4700); assert.equal(s.inv[43], 60); assert.equal(s.sets.D.bait, was.sets.D.bait);
   await calm(p); await act(p, 'kWear'); assert.equal((await state(p)).sets.D.bait, 43);
 }));
 
