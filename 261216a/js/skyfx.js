@@ -15,6 +15,7 @@ function backdropPanel(seas, id, sky) {
   if (!barePanels[id]) {
     const c = surf(w, h), a = c.getContext('2d', { willReadFrequently: true }); a.drawImage(im, sx, sy, w, h, 0, 0, w, h);
     const src = a.getImageData(0, 0, w, h), d = src.data, keep = KEEP_RED[id] || [];
+    if (!d[3]) { setTimeout(() => { lastBg = ''; }, 300); return [im, sx, sy, w, h]; } // 그림이 아직 풀리지 않아 빈칸이면 저장하지 않고 잠시 뒤 다시 그림
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
       const k = (y * w + x) * 4, r = d[k], g = d[k + 1], b = d[k + 2], m = clamp((r - b - 34) / 60, 0, 1) * .84;
       if (!m || keep.some(q => x >= q[0] && y >= q[1] && x < q[2] && y < q[3])) continue;

@@ -1477,7 +1477,7 @@ $('app').addEventListener('click',e=>{
  else if(k==='gender'){portraitChoice=v;$('dress').innerHTML=dressView()}
  else if(k==='signOut'){save();if(window.mulbitSignOut)window.mulbitSignOut().finally(()=>location.replace('index.html'));else location.replace('index.html')}
  else if(k==='rename'){let n=$('nick').value.trim();if(!goodName(n))return tell('한글·영문·숫자·밑줄 1~6자로 입력하세요.');S.costume=wardrobeChoice;S.gender=portraitChoice;S.nick=n;syncSoon();save();closeSheet();tell('저장했어요.')}
- else if(k==='replace'&&pending){stop();pending.rev=S.rev;S=pending;S.origin??=nowMonth();pickUp();S.costume??=0;peers=[];syncSoon();save();closeSheet();tell('백업을 불러왔어요. '+gearNews(S))}
+ else if(k==='replace'&&pending){stop();pending.rev=S.rev;pending.auto=newAuto();pending.live=[];S=pending;S.origin??=nowMonth();pickUp();S.costume??=0;peers=[];syncSoon();save();closeSheet();tell('백업을 불러왔어요. '+gearNews(S))}
 });
 document.querySelectorAll('[data-i]').forEach(i=>i.innerHTML=icon(i.dataset.i));
 

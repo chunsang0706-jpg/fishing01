@@ -215,8 +215,9 @@ function drawLegs(a, x, y, s, k, female) {
 function drawArm(a, x, y, hx, hy, s) { stroke(a, INK, s * .085, x, y, hx, hy); stroke(a, '#f6f8fb', s * .06, x, y, lerp(x, hx, .72), lerp(y, hy, .72)); stroke(a, '#ffc9a0', s * .05, lerp(x, hx, .72), lerp(y, hy, .72), hx, hy); }
 
 // ---- 수동 다대 장면: 대마다 받침대, 찌 또는 초릿대 신호, 파이팅, 랜딩을 따로 그립니다. ----
+// 양쪽 게이지에 가리지 않도록 가운데로 모아 세웁니다.
 function multiSpot(l, h) {
-  const n = lines.length, cx = 390 * (l.i + .5) / n, pole = S.genre === 'D', wy = waterRel / u;
+  const n = lines.length, cx = 195 + (l.i - (n - 1) / 2) * (n > 2 ? 80 : 128), pole = S.genre === 'D', wy = waterRel / u;
   return { cx, bx: cx + 15, by: h * .985, tx: cx + (pole ? 17 : 13), ty: h * (pole ? .56 : .44), fx: cx - (pole ? 24 : 20), fy: pole ? h * (.655 + .03 * (l.i % 2)) : Math.max(wy + 20, h * .6) };
 }
 function multiScene(a, h, t) {
