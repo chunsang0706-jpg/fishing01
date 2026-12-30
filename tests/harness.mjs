@@ -5,7 +5,7 @@ import { join, normalize, extname } from 'node:path';
 import { createRequire } from 'node:module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 
-const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css' };
+const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.webp': 'image/webp', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 export const SAVE_KEY = 'mulbit.ko.version1:test-user';
 const USER = { id: 'test-user', email: 'tester@example.com', user_metadata: { nick: '테스트', gender: 'f' } };
 const FAKE_SUPABASE = `window.supabase={createClient(){const cloud=window.__cloud||null;
@@ -31,7 +31,7 @@ export const launch = () => chromium.launch();
 // auto: 서버 자동낚시(auto-fish)를 흉내 내는 함수 (요청 본문) → 응답. 없으면 서버 기능이 없는 상태(404)
 // save: 시작 저장본(없으면 새 계정), cloud: 계정 저장본 행, scale: 캡처 배율, patch: { file, edit } 게임 파일 하나를 고쳐서 열기
 export async function openGame(browser, url, { width = 390, height = 844, save, savedAt, cloud, rpc, patch, scale = 1, mobile = true, chance = false, auto } = {}) {
-  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, locale: 'ko-KR' });
+  const context = await browser.newContext({ viewport: { width, height }, deviceScaleFactor: scale, isMobile: mobile, hasTouch: mobile, locale: 'ko-KR', serviceWorkers: 'block' });
   const page = await context.newPage(); page.setDefaultTimeout(8000);
   page.problems = [];
   page.on('pageerror', e => page.problems.push(String(e)));
@@ -49,7 +49,7 @@ export async function openGame(browser, url, { width = 390, height = 844, save, 
     if (save) { localStorage.setItem(key, JSON.stringify(save)); localStorage.setItem(key + ':at', String(savedAt || Date.now())); }
   }, { user: USER, key: SAVE_KEY, save, savedAt, cloud, rpc });
   await page.goto(url + '/game.html');
-  await page.waitForFunction(() => { try { return !!S && document.getElementById('gold').textContent; } catch { return false; } });
+  await page.waitForFunction(() => { try { return !!S && !window.mulbitLock && document.getElementById('gold').textContent; } catch { return false; } });
   // hook(fish, luck): 지금 던져 둔 채비를 버리고 정해진 물고기가 걸린 투척 하나를 만듭니다.
   await page.evaluate(() => { window.hook = (fish = {}, luck = .5) => { stop(); S.bag.length = Math.min(S.bag.length, cool().c - 1); if (!stock()) S.inv[rig('bait').id] = 9; cast(); Object.assign(live, { blank: false, slip: false, luck, fish: Object.assign(live.fish || roll(), fish) }); catchObj = live.fish; return live; }; });
   return page;

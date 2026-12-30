@@ -10,7 +10,7 @@ const barePanels = {};
 // Red things that are not leaves, in panel pixels: [x0, y0, x1, y1] per backdrop.
 const KEEP_RED = { 0: [[122, 126, 640, 205], [130, 205, 640, 320], [435, 0, 500, 84]], 1: [[285, 20, 362, 320], [160, 126, 212, 162]] };
 function backdropPanel(seas, id, sky) {
-  const im = backdrops[sky === 'snow' ? 0 : seas === 0 ? 3 : seas], pw = im.naturalWidth / 2, ph = im.naturalHeight / 4, sx = (id % 2) * pw + 3, sy = Math.floor(id / 2) * ph + 3, w = Math.floor(pw - 6), h = Math.floor(ph - 6);
+  const im = backdropFor(seas, sky), pw = im.naturalWidth / 2, ph = im.naturalHeight / 4, sx = (id % 2) * pw + 3, sy = Math.floor(id / 2) * ph + 3, w = Math.floor(pw - 6), h = Math.floor(ph - 6);
   if (seas !== 0 || sky === 'snow') return [im, sx, sy, w, h];
   if (!barePanels[id]) {
     const c = surf(w, h), a = c.getContext('2d', { willReadFrequently: true }); a.drawImage(im, sx, sy, w, h, 0, 0, w, h);

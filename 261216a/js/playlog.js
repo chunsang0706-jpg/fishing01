@@ -1,9 +1,7 @@
 // 플레이 로그를 Supabase public.play_logs 테이블에 모아서 보냅니다.
 (function () {
   var cfg = window.MULBIT_CONFIG;
-  var sb = window.supabase.createClient(cfg.supabaseUrl, cfg.supabaseKey, {
-    auth: { storageKey: cfg.storageKey, persistSession: true, autoRefreshToken: true }
-  });
+  var auth = window.mulbitAuth, sb = auth.client(false), leaving = false;
   window.mulbitSb = sb;
   var queue = window.__mulbitQueue;
   var sessionId = crypto.randomUUID();
@@ -43,13 +41,14 @@
 
   sb.auth.onAuthStateChange(function (evt, session) {
     token = session ? session.access_token : null;
-    if (evt === 'SIGNED_OUT') location.replace('index.html');
+    if (evt === 'SIGNED_OUT' && !leaving) location.replace('index.html');
   });
 
   sb.auth.getUser().then(function (r) {
-    if (r.error || !r.data.user) { location.replace('index.html'); return; }
+    // 계정이 정말 무효일 때만 로그인 정보를 지우고 나갑니다. 연결이 끊긴 것뿐이면 그대로 둡니다.
+    if (r.error ? auth.invalid(r.error) : !r.data.user) { auth.clear(); location.replace('index.html'); return; }
     return sb.auth.getSession().then(function (s) {
-      token = s.data.session && s.data.session.access_token;
+      if (s.data.session) token = s.data.session.access_token;
       push('session_start', { ua: navigator.userAgent.slice(0, 160), w: innerWidth, h: innerHeight });
       flush();
     });
@@ -69,5 +68,12 @@
     flushOnExit();
   });
 
-  window.mulbitSignOut = function () { flushOnExit(); return sb.auth.signOut(); };
+  // 로그아웃: 진행을 먼저 올리고, 이 기기의 로그인만 끝냅니다. 연결이 없어도 로그인 정보는 반드시 지웁니다.
+  window.mulbitSignOut = async function () {
+    var wait = function (p) { return Promise.race([p, new Promise(function (ok) { setTimeout(ok, 5000); })]); };
+    leaving = true; auth.setOut(true); flushOnExit();
+    try { if (window.mulbitUpload) await wait(window.mulbitUpload()); } catch (e) {}
+    try { await wait(sb.auth.signOut({ scope: 'local' })); } catch (e) {}
+    auth.clear();
+  };
 })();
