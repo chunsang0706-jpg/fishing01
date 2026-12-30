@@ -19,12 +19,12 @@ let heroKey = '', heroBack = null;
 function heroPaint() {
   const c = $('kScene'); if (!c) return;
   const box = c.getBoundingClientRect(), r = Math.min(2, devicePixelRatio || 1), w = Math.round(box.width * r), h = Math.round(box.height * r); if (!w || !h) return;
-  if (![...backdrops, heroes, wardrobe].every(x => x.naturalWidth)) return void setTimeout(heroPaint, 200);
+  if (!artReady()) return void setTimeout(heroPaint, 200);
   const key = [fieldKey(), w, h].join();
   if (key !== heroKey) { heroBack = terrain(point(), season(), w, h, slot(), false, skyOf(point())).canvas; heroKey = key; }
   c.width = w; c.height = h;
   const a = c.getContext('2d'), [sx, sy, sw, sh] = poses[S.gender][S.costume], tall = h * 1.45;
-  a.drawImage(heroBack, 0, 0); a.drawImage(S.costume ? wardrobe : heroes, sx, sy, sw, sh, w * .05, h * .1, tall * sw / sh, tall);
+  a.drawImage(heroBack, 0, 0); a.drawImage(S.costume ? dress() : heroes, sx, sy, sw, sh, w * .05, h * .1, tall * sw / sh, tall);
 }
 
 // ---- 장비 탭: 지금 적용된 세팅 ----

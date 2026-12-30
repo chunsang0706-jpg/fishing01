@@ -3,9 +3,10 @@
 // - 시작할 때: 순번이 큰 쪽, 같으면 더 최근 것을 씁니다.
 // - 플레이 중: 저장이 일어나면 10초 안에, 적어도 30초마다 올립니다. 이 신호가 끊기고 2분이 지나면 서버가 자동낚시를 이어받습니다.
 // - 돌아왔을 때: 서버에 지금까지의 정산을 부탁하고(resume) 그 결과로 이어 갑니다.
+// - 처음 접속할 때 계정 저장본과 맞추기 전에는 게임이 멈춰 있고(window.mulbitLock) 이 기기에도 저장하지 않습니다. 연결이 안 되면 다시 시도 버튼을 보여줍니다.
 // - 미리보기 주소(병합 전 확인용)에서는 불러오기만 하고 올리지 않습니다. 확인하다가 운영 계정의 저장본이 바뀌지 않게 합니다.
 (function () {
-  const cfg = window.MULBIT_CONFIG, sb = window.mulbitSb;
+  const cfg = window.MULBIT_CONFIG, auth = window.mulbitAuth, sb = window.mulbitSb;
   if (!sb || typeof window.currentSave !== 'function') return;
   const preview = /-fishing01\.[^.]+\.workers\.dev$/.test(location.hostname), tab = crypto.randomUUID(), BEAT = 30000;
   let ready = false, timer = 0, token = null, lastSent = '', lastAt = 0, userId = null, busy = null, passive = false, leftAt = 0;
@@ -52,6 +53,7 @@
   async function call(body) {
     if (preview || window.mulbitAway === false) return { missing: true };
     try {
+      const s = (await within(sb.auth.getSession())).data.session; if (s) token = s.access_token; // 오래 꺼 둔 뒤에는 토큰이 만료돼 있으므로 새것을 받음
       const r = await fetch(cfg.supabaseUrl + '/functions/v1/auto-fish', { method: 'POST', headers: { apikey: cfg.supabaseKey, Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' }, body: JSON.stringify(body), signal: AbortSignal.timeout(15000) });
       if (r.status === 404) { window.mulbitAway = false; return { missing: true }; }
       const j = await r.json(); if (r.ok) window.mulbitAway = true; return r.ok ? j : { error: j.error || String(r.status) };
@@ -88,10 +90,18 @@
   document.addEventListener('visibilitychange', async () => {
     if (document.hidden) return uploadOnExit();
     if (!ready || preview || passive || !leftAt) return;
-    const s = window.currentSave(); leftAt = 0;
+    const s = window.currentSave(), gone = performance.now() - leftAt; leftAt = 0;
     if (s.mode !== 'auto' || !s.auto.on) return uploadSoon();
-    waitCover('자리를 비운 동안의 낚시를 정리하고 있어요.'); await resume(); if (!passive) waitCover('');
+    comeBack(gone);
   });
+  // 서버가 이어받을 만큼(2분) 비웠는데 연결이 안 되면, 정산을 받을 때까지 기다립니다.
+  async function comeBack(gone) {
+    waitCover('자리를 비운 동안의 낚시를 정리하고 있어요.');
+    let ok = false; try { ok = await resume(); } catch {}
+    if (passive) return;
+    if (ok || gone < 100000) return waitCover('');
+    hold(1e9); retryCover(() => comeBack(gone));
+  }
   window.addEventListener('pagehide', uploadOnExit);
   setInterval(() => { if (ready && !document.hidden && !passive && performance.now() - lastAt > BEAT - 1000) upload(); }, BEAT);
   sb.auth.onAuthStateChange((evt, session) => { token = session ? session.access_token : null; });
@@ -108,27 +118,54 @@
     return { ok: true, rev: r.rev };
   };
 
+  // 연결이 안 될 때: 버튼을 누르거나, 다시 온라인이 되거나, 20초가 지나면 다시 시도합니다.
+  function retryCover(go) {
+    let done = false;
+    const again = () => { if (done) return; done = true; clearTimeout(tick); window.removeEventListener('online', again); sb.auth.lastRefreshFailure = null; go(); }; // 라이브러리가 토큰 갱신 실패를 1분 동안 기억하는 것을 지움
+    const tick = setTimeout(again, 20000); window.addEventListener('online', again);
+    waitCover('인터넷 연결이 불안정해요. 로그인 정보와 진행은 그대로 있어요.', { text: '다시 시도', go: again });
+  }
+  const within = (p, ms = 12000) => Promise.race([p, new Promise((_, no) => setTimeout(() => no(new Error('timeout')), ms))]);
+  function leave() { auth.clear(); location.replace('index.html'); }
+
+  // 접속해서 계정 저장본과 맞춥니다. 끝까지 성공해야 잠금을 풉니다.
+  let settleTry = 0;
   async function start() {
-    const u = await sb.auth.getUser(); if (u.error || !u.data.user) return hold(0);
-    userId = u.data.user.id; token = (await sb.auth.getSession()).data.session?.access_token || null;
-    const r = await fetchRow();
-    if (r.error) { console.warn('cloud load', r.error.message); return hold(0); } // 불러오기 실패 시 덮어쓰지 않도록 업로드도 하지 않음
+    const got = await within(sb.auth.getSession()), session = got.data.session;
+    if (!session) { if (got.error && !auth.invalid(got.error)) throw got.error; return leave(); }
+    if (window.MULBIT_USER && session.user.id !== window.MULBIT_USER.id) return location.reload(); // 다른 창에서 계정을 바꿈
+    userId = session.user.id; token = session.access_token;
+    let r = await within(fetchRow());
+    if (r.error && (r.status === 401 || /^PGRST30/.test(r.error.code || ''))) { // 기기 시계가 틀려 만료를 몰랐을 때
+      const f = await within(sb.auth.refreshSession()); if (f.error) { if (auth.invalid(f.error)) return leave(); throw f.error; }
+      token = f.data.session.access_token; r = await within(fetchRow());
+    }
+    if (r.error) throw r.error;
     const cloud = r.data, mine = window.currentSave(), hadLocal = window.MULBIT_LOCAL_PLAYED_LOAD >= 0, localAt = window.MULBIT_LOCAL_AT_LOAD || 0;
-    let useCloud = false;
+    let useCloud = false, data = cloud?.data;
     if (cloud) {
       if (!hadLocal || revOf(cloud.data) !== revOf(mine)) useCloud = !hadLocal || revOf(cloud.data) > revOf(mine);
       else if (localAt) useCloud = Date.parse(cloud.updated_at) > localAt;
       else useCloud = (+cloud.played || 0) >= window.MULBIT_LOCAL_PLAYED_LOAD; // 예전 저장본: 플레이 시간이 긴 쪽
-      if (!useCloud && revOf(mine) > revOf(cloud.data)) mine.rev = revOf(cloud.data); // 계정에 올리지 못한 채 앞서간 순번은 다시 맞춤
     }
-    if (useCloud && window.applyCloudSave(cloud.data)) window.dispatchEvent(new CustomEvent('mulbit:log', { detail: { type: 'save_loaded', data: { from: 'cloud', played: +cloud.played || 0 } } }));
-    ready = true; window.mulbitUpload = upload;
     // 서버가 이어서 낚시했거나 이어서 할 저장본이면 지금까지를 정산해서 받습니다.
-    const s = window.currentSave(), auto = s.mode === 'auto' && s.auto.on;
-    if (useCloud && auto && !preview) { const j = await call({ action: 'resume' }); let d = j.data, m = j.more; while (m) { const n = await call({ action: 'resume' }); if (!n.data) break; d = n.data; m = n.more; } if (d && revOf(d) >= revOf(window.currentSave())) window.applyCloudSave(d); }
-    hold(0); awayShow(); upload();
+    if (useCloud && data.mode === 'auto' && data.auto?.on && !preview) {
+      let j = await call({ action: 'resume' });
+      if (j.error) j = await call({ action: 'resume' });
+      if (j.error && settleTry++ < 1) throw new Error(j.error); // 정산 기능만 고장 났을 때 게임을 막지 않도록, 다시 시도해도 안 되면 저장본으로 시작
+      while (j.data) { if (revOf(j.data) >= revOf(data)) data = j.data; if (!j.more) break; j = await call({ action: 'resume' }); }
+    }
+    window.mulbitLock = false; // 여기부터 게임이 움직이고 저장됩니다
+    if (cloud && !useCloud && revOf(mine) > revOf(cloud.data)) mine.rev = revOf(cloud.data); // 계정에 올리지 못한 채 앞서간 순번은 다시 맞춤
+    if (useCloud && window.applyCloudSave(data)) window.dispatchEvent(new CustomEvent('mulbit:log', { detail: { type: 'save_loaded', data: { from: 'cloud', played: +cloud.played || 0 } } }));
+    ready = true; window.mulbitUpload = upload; auth.arrived();
+    hold(0); waitCover(''); awayShow(); upload();
     window.dispatchEvent(new Event('mulbit:ready'));
     if (preview) setTimeout(() => window.tell('미리보기예요. 여기서 한 플레이는 이 브라우저에만 저장되고, 접속을 끊은 동안의 자동낚시는 쉬어요.', 6000), 8500);
   }
-  hold(8000); start().catch(e => { console.warn('cloud start', e); hold(0); });
+  function begin() {
+    waitCover('저장된 진행을 불러오고 있어요.'); document.getElementById('cloudWait').classList.add('first');
+    start().catch(e => { console.warn('cloud start', e?.message || e); retryCover(begin); document.getElementById('cloudWait').classList.add('first'); });
+  }
+  begin();
 })();

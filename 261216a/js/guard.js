@@ -1,21 +1,17 @@
 // game.html 맨 앞에서 동기로 실행: 로그인 세션이 없으면 로그인 페이지로 보내고,
 // 있으면 계정별 저장 키를 정한 뒤 게임 이벤트를 큐에 모읍니다.
 (function () {
-  var cfg = window.MULBIT_CONFIG, session = null;
-  try { session = JSON.parse(localStorage.getItem(cfg.storageKey)); } catch (e) {}
-  var user = session && session.user;
-  if (!user || !user.id) {
+  // 계정 저장본과 맞출 때까지 진행을 멈추고 저장도 하지 않습니다. js/cloudsave.js가 풉니다.
+  window.mulbitLock = true;
+  var auth = window.mulbitAuth, session = auth.stored(), user = session && session.user;
+  // 로그인하지 않았거나, 로그아웃했거나, 게임 아이디와 성별을 아직 정하지 않은 계정은 로그인 페이지로 보냅니다.
+  // 로그인 페이지의 자동 진입과 같은 조건(auth.hasProfile)을 써서 두 페이지가 서로 되돌려 보내지 않게 합니다.
+  if (!user || auth.isOut() || !auth.hasProfile(user)) {
     window.MULBIT_SAVE_KEY = 'mulbit.ko.signedout';
     location.replace('index.html');
     return;
   }
-  var meta = user.user_metadata || {};
-  if (!meta.nick || (meta.gender !== 'm' && meta.gender !== 'f')) {
-    // 게임 아이디와 성별을 아직 정하지 않은 계정은 로그인 페이지에서 먼저 정합니다.
-    window.MULBIT_SAVE_KEY = 'mulbit.ko.signedout';
-    location.replace('index.html');
-    return;
-  }
+  var meta = user.user_metadata;
   window.MULBIT_USER = { id: user.id, email: user.email, nick: meta.nick, gender: meta.gender };
   window.MULBIT_SAVE_KEY = 'mulbit.ko.version1:' + user.id;
   // 이 브라우저에 있던 진행 상태를 게임이 시작되기 전에 기억해 둡니다 (계정 저장본과 비교용).
@@ -29,6 +25,16 @@
     var d = e.detail || {};
     queue.push({ event: String(d.type || 'unknown'), data: d.data || {}, client_time: new Date().toISOString() });
     if (window.__mulbitFlushSoon) window.__mulbitFlushSoon();
+  });
+
+  // 저장본을 맞추는 가림막이 떠 있는 동안에는 가림막의 버튼 말고는 아무 조작도 받지 않습니다.
+  ['click', 'pointerdown', 'keydown', 'change', 'input'].forEach(function (type) {
+    window.addEventListener(type, function (e) {
+      var cover = document.getElementById('cloudWait');
+      if (!(window.mulbitLock || cover) || (cover && cover.contains(e.target))) return;
+      if (type === 'keydown' && !/^( |Enter|Escape|Arrow.*)$/.test(e.key)) return;
+      e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
+    }, true);
   });
 
   // 탭 기록: 누른 요소와 화면 좌표(CSS 픽셀), 화면 크기, 열려 있던 메뉴

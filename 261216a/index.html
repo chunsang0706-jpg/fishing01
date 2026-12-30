@@ -4,17 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#bfe7ff">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src https://athwcovrfgtaayygdmni.supabase.co; script-src 'self'; style-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="물빛 낚시">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icons/icon-32.png"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'self' https://athwcovrfgtaayygdmni.supabase.co; script-src 'self'; style-src 'self'; img-src 'self' data:; manifest-src 'self'; worker-src 'self'; base-uri 'none'; form-action 'none'">
 <title>물빛 낚시 · 로그인</title>
 <link rel="stylesheet" href="css/auth.css">
 <script src="js/config.js"></script>
+<script src="js/session.js"></script>
+<script src="js/art.js"></script>
 <script src="vendor/supabase.js" defer></script>
+<script src="js/pwa.js" defer></script>
 <script src="js/auth.js" defer></script>
 </head>
 <body>
 <main class="card">
   <h1>물빛 낚시</h1>
   <p class="sub">사계절 · 국내 낚시터 170곳</p>
+
+  <section id="boot" role="status">
+    <div class="spin" aria-hidden="true"></div>
+    <p id="bootText">로그인 정보를 확인하고 있어요.</p>
+    <button type="button" class="btn primary" id="bootRetry" hidden>다시 시도</button>
+    <button type="button" class="link" id="bootLogin" hidden>다른 계정으로 로그인</button>
+  </section>
 
   <section id="signed" hidden>
     <p class="who"><b id="whoNick"></b><span id="whoEmail"></span></p>
@@ -37,7 +49,7 @@
     <button type="button" class="btn ghost" id="logout2">로그아웃</button>
   </section>
 
-  <section id="forms">
+  <section id="forms" hidden>
     <div class="tabs" role="tablist">
       <button type="button" role="tab" id="tabLogin" aria-selected="true">로그인</button>
       <button type="button" role="tab" id="tabSignup" aria-selected="false">회원가입</button>

@@ -33,7 +33,7 @@ function multiMode() {
 // ---- 진행 ----
 function lineCast(l) {
   const c = newCast(S, serverNow(), wx(S.pt), { auto: false, rod: l.i }); if (!c) return;
-  l.c = c; lineTo(l, 'cast'); save(); renderRig();
+  l.c = c; primeFish(c.fish); lineTo(l, 'cast'); save(); renderRig();
 }
 function lineLost(l, why, s = FAIL[why]) {
   const c = l.c; l.c = null; failCast(c, why, s); l.say = why === 'blank' ? '꽝' : why === 'slip' ? '랜딩 이탈' : why === 'late' ? '놓침' : why === 'early' ? '이른 챔질' : why === 'snap' ? '줄 끊김' : '놓침';

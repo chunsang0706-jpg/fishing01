@@ -1,0 +1,44 @@
+// 서비스 워커: 게임 파일과 그림만 이 기기에 보관해 빨리 열리게 합니다.
+// - 로그인 정보, 저장본, Supabase 응답은 다루지 않습니다. 다른 주소로 가는 요청과 GET이 아닌 요청은 손대지 않고 그대로 보냅니다.
+// - 게임 파일은 버전마다 한 묶음입니다. 모든 파일의 지문이 맞아야 설치되므로 옛 파일과 새 파일이 섞이지 않습니다.
+// - 새 버전은 화면이 허락할 때(js/pwa.js) 바뀌고, 그때 옛 묶음을 지웁니다.
+// 아래 BUILD는 `node tools/build-pwa.mjs`가 씁니다. 이 폴더의 파일을 고치면 반드시 다시 실행하세요.
+const BUILD = {"v":"8a8b844a74f2","files":{"index.html":"fe2c9575352977e9","game.html":"c49e10cb91a7f195","css/auth.css":"2d845fa7521ba985","js/art.js":"6e2f44bea0343f3f","js/auth.js":"465b265a635ecc22","js/away.js":"5907448ce44f4466","js/balance.js":"c80ce665970d4894","js/cloudsave.js":"9e83b9539f575b90","js/config.js":"5548172459ab4902","js/engine.js":"277946e12c306c87","js/gearart.js":"024b51d019c2b6af","js/gearui.js":"d272b7f11fd9a6cf","js/genre.js":"22101a28add041a7","js/ground.js":"7aaa79d45bea0db8","js/guard.js":"0647b363433937bc","js/haptics.js":"8aa2bdd5a0c3b9d4","js/koreamap.js":"968ff5971577ef9a","js/live.js":"3be8291825f696ae","js/multi.js":"48d6acad6fbe5da6","js/myinfo.js":"ee480015ae564615","js/playlog.js":"5bd4701c7faa0e56","js/pointmap.js":"b39f8486a4727344","js/pwa.js":"c3edc04926816df0","js/reelswap.js":"c08c5ebe7d876f4e","js/session.js":"3dbcc11af8c41251","js/skyfx.js":"a94e70d01fcbd061","js/sound.js":"148b960985885228","js/weather.js":"b6e45002af60fae7","vendor/supabase.js":"cd6b2c20154d569a"},"art":"anglers-231ab86a.webp autumn-c3a09a18.webp spring-113b1924.webp summer-dc56c335.webp wardrobe-b42e0cc2.webp windup-2ca51a38.webp winter-64540055.webp 0-d913565f.webp 1-8867fd46.webp 2-c78758e6.webp 3-e26385c7.webp 4-e268bddf.webp 5-80be0d74.webp 6-739962db.webp 7-8c8b962b.webp 8-4120f5e5.webp 9-2640011b.webp 10-a85c9b70.webp 11-3a80a01f.webp 12-063985cd.webp 13-a870245b.webp 14-5d903f76.webp 15-3a649dfd.webp 16-f87c314d.webp 17-ccc1ee67.webp 18-6a93b67a.webp 19-4c95abf1.webp 20-b314e563.webp 21-39fe12ef.webp 22-103651b8.webp 23-8bda46bb.webp 24-23532c1f.webp 25-ae9d8f37.webp 26-99f3756a.webp 27-41d37fff.webp 28-5d0f4158.webp 29-b27cd6f5.webp 30-99c2e56e.webp 31-b4c108c6.webp 32-da54a3c6.webp 33-137f5388.webp 34-3935da1d.webp 35-d1991faa.webp 36-6db50518.webp 37-bf944bf1.webp 38-acbf735c.webp 39-62d54ef1.webp 40-9a49fa2c.webp 41-a5db0632.webp 42-6a8de810.webp 43-49a6f5f4.webp 44-f622ee97.webp 45-6ab3a16d.webp 46-7db1f816.webp 47-3ed7a97f.webp 48-963b49fa.webp 49-de121495.webp 50-e99ea8b0.webp 51-ce3a8365.webp 52-d3afab34.webp 53-83f0bcd3.webp 54-98572dcf.webp 55-c47f8183.webp 56-f569f58a.webp 57-84b155f1.webp 58-2dc6b1c5.webp 59-99120957.webp 60-e504bf53.webp 61-2228d43e.webp 62-9e6706b3.webp 63-7cabda91.webp 64-4435043c.webp 65-56a11be6.webp 66-bde66b86.webp 67-3574cf77.webp 68-035af90e.webp 69-5e2f0afd.webp 70-0c646011.webp 71-4644053e.webp 72-7a614210.webp 73-23f57bef.webp 74-dea921e0.webp 75-492e5de2.webp 76-7ee53b5e.webp 77-5c2bd453.webp 78-d2e95181.webp 79-99d7a280.webp 80-3cc2503d.webp 81-a4957e16.webp 82-464a2e95.webp 83-834ecb73.webp 84-e46d2354.webp 85-d3fe6765.webp 86-d6551ee8.webp 87-33d8d910.webp 88-a51011b5.webp 89-143ed6ea.webp 90-e9d5ff9a.webp 91-9f1f49e9.webp 92-aecffd16.webp 93-64b5360b.webp 94-49b6e285.webp 95-8ed706c9.webp 96-bf94a33e.webp 97-f74f2d25.webp 98-bfb596b2.webp 99-a58c3115.webp 100-8c7e2c2a.webp 101-1d864e7d.webp 102-76e7f13c.webp 103-fb1ca2c6.webp 104-09a3cc83.webp 105-d2940e27.webp 106-b05551b4.webp 107-89b55d3d.webp 108-646a8a8d.webp 109-c9ff7ccc.webp 110-1ea48168.webp 111-486baf54.webp 112-dad3f75f.webp 113-53ce3ef9.webp 114-be8cc629.webp 115-b117bf3f.webp 116-3217dffb.webp 117-ef7f85f6.webp 118-e1330174.webp 119-c07b89c7.webp 120-5ec423db.webp 121-f64ee84b.webp 122-53083a1f.webp 123-3d4e8359.webp 124-8b3ae68a.webp 125-5bff3709.webp 126-c3a90e9a.webp 127-7e09b3a9.webp 128-9f2546be.webp 129-2222af30.webp 130-3bb2f626.webp 131-f9d4c0bd.webp 132-16568ca2.webp 133-e6a76277.webp 134-d72b243e.webp 135-e133bd83.webp 136-2d2abd95.webp 137-327f3471.webp 138-938ed225.webp 139-059c622c.webp 140-88713479.webp 141-048c8b22.webp 142-92035109.webp 143-64514191.webp 144-45ef0c69.webp 145-4d5dffd9.webp 146-39dc8793.webp 147-852b55d9.webp 148-c75a710e.webp 149-9625b91f.webp 150-5c515c9f.webp 151-ed0ce3d3.webp 152-e3764243.webp 153-83f490bc.webp 154-d9b98523.webp 155-852b6d62.webp 156-aa7b0652.webp 157-e633476a.webp 158-e83f79ae.webp 159-8ba92ba0.webp 160-7cc94f28.webp 161-aee732d1.webp 162-33b1c2c9.webp 163-238bdd20.webp 164-749dedaf.webp 165-4f833669.webp 166-1016d414.webp 167-6e70f174.webp 168-7cb9e4b6.webp 169-42afd815.webp 170-b97e3115.webp 171-07e3a07e.webp 172-8b2a8254.webp 173-46a20969.webp 174-9487937e.webp 175-aec31bda.webp 176-19803166.webp 177-55a6ef2a.webp 178-9b52037a.webp 179-1a63a0a9.webp 180-e0131a70.webp 181-f72702ab.webp 182-d5089c48.webp 183-9feed92c.webp 184-9b5948a0.webp 185-259553d8.webp 186-98ba43e1.webp 187-858ba7bf.webp 188-bb024c61.webp 189-23c7d9bc.webp 190-aba919a2.webp 191-053dc0a6.webp 192-79cf2f55.webp 193-5a42cabd.webp 194-ba4a28aa.webp 195-57ce3342.webp 196-dc39fbac.webp 197-a04a13f3.webp 198-e188c982.webp 199-822e2e1a.webp 200-41db7bb7.webp 201-54f6133e.webp 202-f01b88e9.webp 203-7caf249e.webp 204-90f06b4f.webp 205-6fdc1710.webp 206-4ba338a0.webp 207-26c44824.webp 208-0ba49e74.webp 209-d59c3a43.webp 210-46c275a5.webp 211-3bde1d8d.webp 212-2fab9916.webp 213-52ca7d80.webp 214-c7fad920.webp 215-def9c31e.webp 216-858ea27d.webp 217-02c856bf.webp 218-b7ae0e20.webp 219-f5c2de64.webp 220-84673588.webp 221-84c6ca0b.webp 222-3fe5003b.webp 223-0728a657.webp 224-a72a55c0.webp 225-4e5f5a14.webp 226-124469a9.webp 227-59ea13b5.webp 228-5e2ecfc9.webp 229-3d20d237.webp 230-08996fe7.webp 231-038ac6c8.webp 232-04db851e.webp 233-d571bb2b.webp 234-11a31947.webp 235-2e00bafa.webp 236-f13ce318.webp 237-46978b61.webp 238-fce5f0bc.webp 239-14d41db3.webp 240-1e5aff15.webp 241-f3b63e0e.webp 242-636d5aab.webp 243-ebe7bebd.webp 244-7e4e20b1.webp 245-f73bb353.webp 246-66f95730.webp 247-31dcecb8.webp 248-04a5a2ca.webp 249-f7ae0278.webp 250-64cdba5c.webp 251-0a7ccb85.webp 252-f42a3235.webp 288-52672f9c.webp 289-609368b9.webp 290-ea8cada0.webp 291-1adc54b4.webp 292-9bbf9b06.webp 293-6c4e1ebb.webp 294-762103a3.webp 300-ce7deda2.webp 301-57fe1757.webp 302-27419cbf.webp 303-cf1d7d3f.webp 304-c1cd5168.webp 305-dd17d088.webp 306-10858a71.webp 307-f515026a.webp 308-04df84f0.webp 309-5c5dd667.webp 310-57d25872.webp 311-73cff816.webp 312-2bf98c09.webp 313-dc5266c6.webp 314-d64c3cdb.webp 315-961e1ec9.webp 316-d43e4e50.webp 317-78604931.webp 318-677a2cb4.webp 319-f330750c.webp 320-28046c97.webp 321-c988a90d.webp 322-5093141d.webp 323-1574f6b7.webp 324-9b5b1321.webp 325-b97cb513.webp 326-ed538fbf.webp 327-3281433a.webp 328-3c946e7a.webp 329-f130b39e.webp"};
+const SHELL = 'mulbit-shell-' + BUILD.v, ART = 'mulbit-art', BASE = new URL('./', self.location).pathname;
+const keyOf = f => BASE + f + '?h=' + BUILD.files[f];
+const hex = b => [...new Uint8Array(b)].map(x => x.toString(16).padStart(2, '0')).join('').slice(0, 16);
+
+async function fill() {
+  const cache = await caches.open(SHELL);
+  await Promise.all(Object.keys(BUILD.files).map(async f => {
+    const key = keyOf(f), had = await caches.match(key); // 바뀌지 않은 파일은 이전 묶음에서 가져옴
+    if (had) return cache.put(key, had);
+    const r = await fetch(BASE + f, { cache: 'no-cache' }); if (!r.ok) throw new Error(f + ' ' + r.status);
+    const body = await r.arrayBuffer();
+    if (hex(await crypto.subtle.digest('SHA-256', body)) !== BUILD.files[f]) throw new Error(f + ' is not from this version');
+    await cache.put(key, new Response(body, { headers: r.headers })); // 새 응답으로 만들어 /game.html → /game 이동 표시를 없앰
+  }));
+}
+async function clean() {
+  for (const n of await caches.keys()) if (n.startsWith('mulbit-shell-') && n !== SHELL) await caches.delete(n);
+  const art = await caches.open(ART), keep = new Set(BUILD.art.split(' '));
+  for (const q of await art.keys()) if (!keep.has(q.url.split('/').pop())) await art.delete(q);
+}
+async function picture(req) {
+  const cache = await caches.open(ART), had = await cache.match(req.url); if (had) return had;
+  const r = await fetch(req);
+  if (r.status === 200 && /^image\//.test(r.headers.get('content-type') || '')) cache.put(req.url, r.clone()).catch(() => {});
+  return r;
+}
+
+self.addEventListener('install', e => e.waitUntil(fill()));
+self.addEventListener('activate', e => e.waitUntil(clean().then(() => self.clients.claim())));
+self.addEventListener('message', e => { if (e.data === 'activate') self.skipWaiting(); });
+self.addEventListener('fetch', e => {
+  const req = e.request, url = new URL(req.url);
+  if (req.method !== 'GET' || url.origin !== self.location.origin || !url.pathname.startsWith(BASE)) return;
+  const path = url.pathname.slice(BASE.length);
+  if (/^img\/.+\.webp$/.test(path)) return e.respondWith(picture(req));
+  const f = path === '' ? 'index.html' : [path, path + '.html'].find(x => Object.hasOwn(BUILD.files, x));
+  if (f) e.respondWith(caches.open(SHELL).then(c => c.match(keyOf(f))).then(r => r || fetch(req)));
+});

@@ -1,11 +1,14 @@
 # 물빛 낚시 웹 배포판 (261216a)
 
-이 폴더 전체가 그대로 정적 사이트입니다. 빌드 과정은 없습니다.
+이 폴더 전체가 그대로 정적 사이트입니다. 배포할 때의 빌드는 없지만, **이 폴더의 파일을 고친 뒤에는 `node tools/build-pwa.mjs`를 실행하고 바뀐 `sw.js`도 함께 커밋하세요.** 하지 않으면 이미 설치한 사용자가 새 버전을 받지 못합니다(`tests/pwa.test.mjs`가 확인).
 
 | 파일 | 역할 |
 | --- | --- |
 | `index.html` | 로그인 / 회원가입 (이메일 + 비밀번호, Supabase Auth) |
 | `game.html` | 게임 본체. 원본 `mulbit.html`에서 친구와 함께하기(mobile.py, `?crew=1`) 기능을 제거하고 로그인 확인, 플레이 로그를 붙였습니다. |
+| `js/session.js` | 로그인 상태 확인, 로그아웃 표시, 오류 구분, 되풀이 방지. 로그인 페이지와 게임이 같이 씁니다. |
+| `js/art.js`, `img/` | 그림 297장과 이름표. 첫 화면에 필요한 그림부터 받습니다. |
+| `sw.js`, `js/pwa.js`, `manifest.webmanifest`, `icons/` | 홈 화면 설치, 게임 파일 보관, 업데이트 |
 | `js/config.js` | Supabase URL과 publishable 키 (브라우저 공개용 키) |
 | `js/guard.js` | 로그인하지 않았으면 `index.html`로 보내고, 계정별 저장 키를 정합니다. |
 | `js/playlog.js` | 게임 이벤트를 `public.play_logs` 테이블에 저장합니다. |
@@ -167,8 +170,17 @@ cd 261216a && python3 -m http.server 8000
 
 되돌리기: `supabase/rollback/auto_fishing.sql`. 서버 전용 키는 함수 환경에만 두고 이 폴더에는 넣지 않습니다.
 
+## 2026-12-30 자동 로그인·PWA·로딩
+
+- 자동 진입: 저장된 로그인과 게임 아이디·성별이 있으면 `index.html`이 바로 `game.html`로 바꿉니다(`location.replace`). 직접 로그아웃하면 `mulbit.signedOut` 표시가 남아 다시 로그인할 때까지 멈춥니다. 로그아웃은 이 기기만 끝냅니다.
+- 로그인 정보는 서버가 무효라고 답할 때만 지웁니다. 연결 끊김, 시간 초과, 429, 5xx는 다시 시도 버튼을 보여줍니다. 20초 안에 세 번 넘게 자동 진입하면 멈춥니다.
+- 저장본 잠금: 계정 저장본(자동낚시 정산 포함)을 받을 때까지 `window.mulbitLock`이 켜져 있어 게임 진행, 조작, 이 기기 저장, 올리기가 모두 멈춥니다.
+- 서비스 워커는 게임 파일과 그림만 보관합니다. Supabase로 가는 요청은 다루지 않습니다. 새 버전은 모든 파일의 지문이 맞을 때만 설치되고, 게임 중에는 안내 버튼을 눌렀을 때, 아니면 다음 접속 때 적용됩니다.
+- 그림을 더하거나 바꿀 때: `img/fish/번호.webp`로 넣고 `node tools/build-pwa.mjs`를 실행하면 이름과 `js/art.js`가 정리됩니다.
+- **서비스 워커가 없던 버전으로 되돌릴 때는 `tools/sw-remove.js`를 `261216a/sw.js`로 함께 올리세요.** 그냥 지우면 설치한 사용자는 옛 화면에 남습니다.
+
 ```bash
 # Node 20 이상과 Playwright(Chromium)가 필요합니다. 모의 계정만 쓰고 실제 서버에는 접속하지 않습니다.
-node --test tests/gear.test.mjs tests/info.test.mjs tests/live.test.mjs tests/genre.test.mjs tests/main.test.mjs tests/balance.test.mjs tests/reels.test.mjs tests/engine.test.mjs tests/multi.test.mjs tests/away.test.mjs
+node --test tests/gear.test.mjs tests/info.test.mjs tests/live.test.mjs tests/genre.test.mjs tests/main.test.mjs tests/balance.test.mjs tests/reels.test.mjs tests/engine.test.mjs tests/multi.test.mjs tests/away.test.mjs tests/pwa.test.mjs
 # away.test의 DB 시험은 PGLITE=<@electric-sql/pglite를 불러오는 파일>이 있을 때만 실행하고, 없으면 건너뜁니다.
 ```
