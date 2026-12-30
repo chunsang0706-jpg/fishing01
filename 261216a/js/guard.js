@@ -31,7 +31,7 @@
   ['click', 'pointerdown', 'keydown', 'change', 'input'].forEach(function (type) {
     window.addEventListener(type, function (e) {
       var cover = document.getElementById('cloudWait');
-      if (!(window.mulbitLock || cover) || (cover && cover.contains(e.target))) return;
+      if (!(window.mulbitLock || cover) || (cover && e.target instanceof Node && cover.contains(e.target))) return;
       if (type === 'keydown' && !/^( |Enter|Escape|Arrow.*)$/.test(e.key)) return;
       e.stopImmediatePropagation(); if (e.cancelable) e.preventDefault();
     }, true);

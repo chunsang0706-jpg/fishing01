@@ -134,7 +134,7 @@ test('저장본을 받기 전: 화면·키보드 조작, 저장, 올리기가 �
   const old = cloudSave({ rev: 3, gold: 1000, mode: 'auto' });
   await open({ store: { ...IN, [KEY]: old, [KEY + ':at']: String(Date.now()) }, back: { saves: 'down' } }, async ({ page, b }) => {
     const retry = page.locator('#cloudWait button'); await retry.waitFor({ timeout: 25000 }); const raw = await page.evaluate(k => localStorage.getItem(k), KEY);
-    await page.evaluate(() => { document.querySelector('#mode').click(); document.querySelector('[data-act=shop]').click(); dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); save(); dispatchEvent(new Event('pagehide')); }); await page.waitForTimeout(700);
+    await page.evaluate(() => { document.querySelector('#mode').click(); document.querySelector('[data-act=shop]').click(); document.body.dispatchEvent(new KeyboardEvent('keydown', { code: 'Space', key: ' ', bubbles: true })); save(); dispatchEvent(new Event('pagehide')); }); await page.waitForTimeout(700);
     assert.deepEqual(await page.evaluate(() => [S.mode, S.gold, S.live.length, page]), ['auto', 1000, 0, '']); assert.equal(await page.evaluate(k => localStorage.getItem(k), KEY), raw); assert.equal(b.uploads.length, 0); assert.ok(await stored(page));
     b.saves = null; await retry.click(); await playing(page); assert.equal(await page.evaluate(() => S.gold), 777777); await page.waitForTimeout(300); assert.ok(b.uploads.every(x => x.data.gold === 777777 && x.data.rev === 8));
   });
